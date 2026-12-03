@@ -1,0 +1,24 @@
+{
+  "name": "panel",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@spotware-web-team/sdk": "^2.1.6",
+    "@spotware-web-team/sdk-external-api": "^2.0.1",
+    "@veksa/logger": "^1.2.0",
+    "esbuild": "^0.28.2",
+    "ext1": "npm:@spotware-web-team/sdk-external-api@^0.0.6",
+    "rxjs": "^7.8.2",
+    "sdk1": "npm:@spotware-web-team/sdk@^0.0.20"
+  }
+}
