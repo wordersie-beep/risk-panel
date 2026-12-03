@@ -1,11 +1,12 @@
 import { connect } from './api.js';
 import * as C from './core.js';
 import * as G from './signal.js';
+import * as DM from './dom.js';
 import { symbolInfo, searchSymbols, CATS } from './symsearch.js';
 import { HELP, helpHtml, helpToc } from './help.js';
 import { createChart } from './chart.js';
 
-const VERSION = '0.12.0';
+const VERSION = '0.13.0';
 const $ = (id) => document.getElementById(id);
 
 const T = {
@@ -33,7 +34,10 @@ const T = {
     pRuleLimit: 'Лимит: цена ниже текущей — покупка, выше — продажа.', pRuleStop: 'Стоп-ордер: цена выше текущей — покупка, ниже — продажа.',
     rOkBuy: 'Тренд вверх начался {n} св. назад, цена рядом со средней, последняя свеча растущая.', rOkSell: 'Тренд вниз начался {n} св. назад, цена рядом со средней, последняя свеча падающая.',
     rFlat: 'Тренда нет: средние рядом. Жди, пока цена выберет сторону.', rFlatN: 'Тренда нет: средние рядом ({g} размаха, нужно от {m}). Жди, пока цена выберет сторону.', rLateUp: 'Тренд вверх идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.', rLateDown: 'Тренд вниз идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.',
-    rStretched: 'Цена ушла от средней на {x} размаха, нужно не больше {max}. Жди отката.', sigNear: 'ПОЧТИ', nearLead: 'Почти сигнал: не хватает одного условия.', sSoft: 'Мягкий режим подсказки: тренд до 20 свечей, отход цены до 3 размахов. Сигналов больше, ложных тоже', btCmp: 'Для сравнения, {mode}: сигналов {n}, итог {sum} R.', modeStrict: 'строгий режим', modeSoft: 'мягкий режим', rHtf: 'Старший таймфрейм {tf} смотрит в другую сторону.', rCandleUp: 'Последняя свеча падающая. Жди растущую свечу.', rCandleDown: 'Последняя свеча растущая. Жди падающую свечу.',
+    rStretched: 'Цена ушла от средней на {x} размаха, нужно не больше {max}. Жди отката.', sigNear: 'ПОЧТИ', scBook: 'Стакан', bv_cols: 'Две колонки', bv_depth: 'Глубина', bv_profile: 'Профиль', bv_heat: 'Тепло', bv_foot: 'Кластеры', bv_press: 'Давление', secShort: 'с',
+    srcBroker: 'Источник: стакан брокера, заявки с cTrader ({n} ур.). Объём в лотах.', srcQuotes: 'cTrader заявки не присылает. Показано по котировкам: сколько секунд цена стояла на уровне. Это след цены, а не лимитные заявки.',
+    bkBuy: 'Покупка', bkSell: 'Продажа', bkPoc: 'Больше всего времени/объёма: {p}', bkZone: 'Зона 70% подсвечена', bkPress: 'Покупатели {b}% · продавцы {s}%',
+    bkPressB: 'Объём заявок на 10 уровнях под ценой против объёма над ценой.', bkPressQ: 'Тики вверх против тиков вниз за окно. Это движение цены, а не заявки.', bkFoot: 'В клетке: тики вниз × тики вверх на этом уровне. Столбцы: от старых к новым.', bkHeat: 'Столбцы: время слева направо, строки: цены. Ярче: дольше стояла цена (или больше заявок).', bkNoData: 'Жду котировки…', bkNoMove: 'Цена пока не двигалась: считать нечего.', nearLead: 'Почти сигнал: не хватает одного условия.', sSoft: 'Мягкий режим подсказки: тренд до 20 свечей, отход цены до 3 размахов. Сигналов больше, ложных тоже', btCmp: 'Для сравнения, {mode}: сигналов {n}, итог {sum} R.', modeStrict: 'строгий режим', modeSoft: 'мягкий режим', rHtf: 'Старший таймфрейм {tf} смотрит в другую сторону.', rCandleUp: 'Последняя свеча падающая. Жди растущую свечу.', rCandleDown: 'Последняя свеча растущая. Жди падающую свечу.',
     rFew: 'Мало свечей для расчёта.', rErr: 'cTrader не отдал свечи: {msg}', sigStop: 'Поставить стоп по свечам: {n} п.', atr: 'размах',
     sigNote: 'Правило: EMA 20/50, ATR 14, стоп за минимум или максимум 10 свечей. Это индикатор, а не прогноз и не гарантия.',
     tEntry: 'Вход', tPos: 'Позиции', tDay: 'День', tSet: 'Настройки',
@@ -96,7 +100,10 @@ const T = {
     pRuleLimit: 'Limit: below the current price is a buy, above is a sell.', pRuleStop: 'Stop order: above the current price is a buy, below is a sell.',
     rOkBuy: 'Uptrend started {n} bars ago, price is near the average, last candle is bullish.', rOkSell: 'Downtrend started {n} bars ago, price is near the average, last candle is bearish.',
     rFlat: 'No trend: the averages are close. Wait for price to pick a side.', rFlatN: 'No trend: the averages are close ({g} ranges apart, need {m}+). Wait for price to pick a side.', rLateUp: 'Uptrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.', rLateDown: 'Downtrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.',
-    rStretched: 'Price is {x} ranges from the average, need {max} at most. Wait for a pullback.', sigNear: 'ALMOST', nearLead: 'Almost a signal: one condition is missing.', sSoft: 'Soft hint mode: trend up to 20 bars, price up to 3 ranges away. More signals, more false ones', btCmp: 'For comparison, {mode}: {n} signals, result {sum} R.', modeStrict: 'strict mode', modeSoft: 'soft mode', rHtf: 'Higher timeframe {tf} points the other way.', rCandleUp: 'Last candle is bearish. Wait for a bullish candle.', rCandleDown: 'Last candle is bullish. Wait for a bearish candle.',
+    rStretched: 'Price is {x} ranges from the average, need {max} at most. Wait for a pullback.', sigNear: 'ALMOST', scBook: 'Order book', bv_cols: 'Two columns', bv_depth: 'Depth', bv_profile: 'Profile', bv_heat: 'Heat', bv_foot: 'Clusters', bv_press: 'Pressure', secShort: 's',
+    srcBroker: 'Source: broker order book from cTrader ({n} levels). Volume in lots.', srcQuotes: 'cTrader does not send orders. Shown from quotes: how many seconds price stood at a level. It is price trace, not limit orders.',
+    bkBuy: 'Buy', bkSell: 'Sell', bkPoc: 'Most time/volume: {p}', bkZone: '70% zone highlighted', bkPress: 'Buyers {b}% · sellers {s}%',
+    bkPressB: 'Order volume on 10 levels below price against volume above price.', bkPressQ: 'Up ticks against down ticks in the window. This is price movement, not orders.', bkFoot: 'In a cell: down ticks × up ticks at that level. Columns: old to new.', bkHeat: 'Columns: time left to right, rows: prices. Brighter: price stood longer (or more orders).', bkNoData: 'Waiting for quotes…', bkNoMove: 'Price has not moved yet: nothing to count.', nearLead: 'Almost a signal: one condition is missing.', sSoft: 'Soft hint mode: trend up to 20 bars, price up to 3 ranges away. More signals, more false ones', btCmp: 'For comparison, {mode}: {n} signals, result {sum} R.', modeStrict: 'strict mode', modeSoft: 'soft mode', rHtf: 'Higher timeframe {tf} points the other way.', rCandleUp: 'Last candle is bearish. Wait for a bullish candle.', rCandleDown: 'Last candle is bullish. Wait for a bearish candle.',
     rFew: 'Not enough candles.', rErr: 'cTrader did not return candles: {msg}', sigStop: 'Set stop from candles: {n} pips', atr: 'range',
     sigNote: 'Rule: EMA 20/50, ATR 14, stop beyond the 10-bar low or high. This is an indicator, not a forecast or a guarantee.',
     tEntry: 'Entry', tPos: 'Positions', tDay: 'Day', tSet: 'Settings',
@@ -140,7 +147,7 @@ const T = {
 const DEF = {
   lang: 'ru', riskMode: 'pct', riskPct: 1, riskMoney: 50, sl: {}, slDefault: 20, tpMode: 'r', tpR: 2, tpPips: 40,
   otype: 'market', trailing: false, confirm: true, dayLimitPct: 3, blockOnLimit: true, maxLots: 5, beOffset: 1,
-  allowLive: false, demoOk: {}, acct: {}, tf: 'M5', chart: true, ind: { ema: true, ema200: false, bb: false, fib: false, lv: false, rsi: false, bt: true }, levels: {}, alert: true, soft: false, scOne: true, scanTf: ['M5', 'M15', 'H1', 'H4'], favs: ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'US500', 'NAS100'], last: '',
+  allowLive: false, demoOk: {}, acct: {}, tf: 'M5', chart: true, ind: { ema: true, ema200: false, bb: false, fib: false, lv: false, rsi: false, bt: true }, levels: {}, alert: true, soft: false, domView: 'cols', scOne: true, scanTf: ['M5', 'M15', 'H1', 'H4'], favs: ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'US500', 'NAS100'], last: '',
 };
 
 const st = {
@@ -309,7 +316,7 @@ async function selectSymbol(id) {
   st.unsub = st.api.subscribe(ids, onQuote);
   st.s.last = d.name; saveSettings();
   $('entryPrice').value = ''; st.addLevel = false; renderInd();
-  st.ticks = []; st.depth = null; st.lad = null; st.scSlowAt = 0;
+  st.ticks = []; st.depth = null; st.depthHist = []; st.lad = null; st.scSlowAt = 0;
   $('symBtn').textContent = d.name;
   $('slPips').value = st.s.sl[d.name] != null ? st.s.sl[d.name] : st.s.slDefault;
   $('bid').textContent = '—'; $('ask').textContent = '—'; $('spread').textContent = '';
@@ -328,7 +335,7 @@ function onQuote(q) {
   if (st.sym && q.symbolId === st.sym.id) {
     const cur = st.quotes.get(q.symbolId); const last = st.ticks[st.ticks.length - 1];
     if (cur && cur.bid > 0 && cur.ask > 0 && (!last || last.bid !== cur.bid || last.ask !== cur.ask)) { st.ticks.push({ t: Date.now(), bid: cur.bid, ask: cur.ask }); if (st.ticks.length > 3000) st.ticks.splice(0, 500); }
-    if (q.depth) st.depth = { at: Date.now(), rows: q.depth };
+    if (q.depth) { st.depth = { at: Date.now(), rows: q.depth }; pushDepthSnap(q.depth); }
   }
   if (!st.dirty) { st.dirty = true; requestAnimationFrame(() => { st.dirty = false; compute(); }); }
 }
@@ -791,7 +798,7 @@ function renderScalp() {
   $('scPosTxt').textContent = s && s.hi > s.lo ? t(pos < 1 / 3 ? 'scPosLo' : pos > 2 / 3 ? 'scPosHi' : 'scPosMid') : '';
   // стакан брокера, если cTrader его прислал
   const d = st.depth && now - st.depth.at < 15000 ? st.depth.rows : null; const sc = st.api.priceScale || 1;
-  $('scDomCard').style.display = d && d.length ? 'block' : 'none';
+  $('scDomCard').style.display = 'none';
   $('scLadHint').textContent = (d && d.length ? '' : t('scNoDom') + ' ') + t('scLadHint');
   if (d && d.length) {
     const lv = d.map((x) => ({ p: (Number(x.ask) > 0 ? Number(x.ask) : Number(x.bid)) / sc, ask: Number(x.ask) > 0, size: Number(x.size) || 0 })).filter((x) => x.p > 0);
@@ -801,6 +808,7 @@ function renderScalp() {
       rows.push('<div class="domRow"><div class="b">' + (b ? C.fmtPrice(b.p, sym.digits) + ' <small>' + lots(b.size) + '</small><i style="width:' + Math.round(b.size / mx * 100) + '%"></i>' : '') + '</div><small>' + (i + 1) + '</small><div class="a">' + (a ? '<small>' + lots(a.size) + '</small> ' + C.fmtPrice(a.p, sym.digits) + '<i style="width:' + Math.round(a.size / mx * 100) + '%"></i>' : '') + '</div></div>'); }
     setHtml('scDomBody', rows.join('') + '<div class="hint">' + esc(t('scDomHint')) + '</div>'); $('scDomInfo').textContent = t('scLevels', { n: lv.length });
   }
+  renderBook(now, last);
   // лента по секундам: одна строка на секунду, всегда восемь строк, чтобы ничего не прыгало
   const secs = []; let curSec = null;
   for (let i = st.ticks.length - 1; i >= 0 && secs.length < 9; i--) { const x = st.ticks[i]; const k = Math.floor(x.t / 1000); if (!curSec || curSec.k !== k) { curSec = { k, bid: x.bid, ask: x.ask, n: 0 }; secs.push(curSec); } curSec.n++; }
@@ -811,6 +819,69 @@ function renderScalp() {
     rows.push('<div class="tapeRow"><span>' + two(dt.getHours()) + ':' + two(dt.getMinutes()) + ':' + two(dt.getSeconds()) + '</span><span>' + C.fmtPrice(x.bid, sym.digits) + ' / ' + C.fmtPrice(x.ask, sym.digits) + '</span><b class="' + (dv > 0 ? 'up' : dv < 0 ? 'dn' : '') + '">' + (dv > 0 ? '▲ +' : dv < 0 ? '▼ −' : '· ') + clean(Math.abs(dv)).toFixed(1) + '</b><small>' + esc(t('scTk', { n: x.n })) + '</small></div>'); }
   setHtml('scTapeBody', rows.join('')); $('scTapeInfo').textContent = s ? t('scSpeed') + ': ' + s.n10 : '';
 }
+
+// ---------- Стакан: все варианты ----------
+function pushDepthSnap(rows) {
+  if (!st.sym || !st.api) return; const now = Date.now(); const h = st.depthHist || (st.depthHist = []);
+  if (h.length && now - h[h.length - 1].t < 1000) return;
+  const sc = st.api.priceScale || 1; const conv = st.unitsPerVol / (st.sym.lotSize || 1);
+  h.push({ t: now, lv: rows.map((x) => ({ p: (Number(x.ask) > 0 ? Number(x.ask) : Number(x.bid)) / sc, size: (Number(x.size) || 0) * conv })).filter((x) => x.p > 0) });
+  while (h.length > 600 || (h.length && now - h[0].t > 15 * 60000)) h.shift();
+}
+function bookModel(now) {
+  const sym = st.sym; const last = st.ticks[st.ticks.length - 1]; if (!sym || !last) return null;
+  const L = ladder(last.bid, last.ask); const d = st.depth && now - st.depth.at < 15000 ? st.depth.rows : null;
+  const conv = st.unitsPerVol / (sym.lotSize || 1); const sc = st.api.priceScale || 1;
+  const m = d && d.length ? DM.fromBroker({ rows: d, sc, step: L.step, conv }) : DM.fromQuotes({ ticks: st.ticks, now, winMs: st.scWin * 1000, step: L.step });
+  if (m.bestBid == null || m.bestAsk == null) { const q = DM.fromQuotes({ ticks: st.ticks, now, winMs: st.scWin * 1000, step: L.step }); if (m.source === 'broker') { m.bestBid = q.bestBid; m.bestAsk = q.bestAsk; } }
+  m.levelsN = m.bid.size + m.ask.size; m.center = Math.round(((last.bid + last.ask) / 2) / L.step); m.last = last; m.step = L.step; m.winMs = st.scWin * 1000;
+  return m;
+}
+function renderBook(now, last) {
+  if (!$('scVBody')) return;
+  const view = DM.DOM_VIEWS.includes(st.s.domView) ? st.s.domView : 'cols'; const sym = st.sym;
+  setHtml('scVViews', DM.DOM_VIEWS.map((v) => '<button class="chip' + (v === view ? ' on' : '') + '" data-v="' + v + '">' + esc(t('bv_' + v)) + '</button>').join(''));
+  const m = last ? bookModel(now) : null;
+  if (!m) { setHtml('scVBody', '<div class="hint" style="margin-top:0">' + esc(t('bkNoData')) + '</div>'); $('scVSrc').textContent = ''; $('scVInfo').textContent = ''; return; }
+  const broker = m.source === 'broker'; const px = (l) => C.fmtPrice(l * m.step, sym.digits);
+  const fv = (v) => (broker ? C.fmtLots(v) : (v >= 10 ? Math.round(v) : clean(v).toFixed(1).replace('.0', '')) + t('secShort'));
+  const pct = (v, mx) => (mx > 0 ? Math.max(v > 0 ? 2 : 0, Math.round(v / mx * 100)) : 0);
+  let html = '';
+  if (view === 'cols') {
+    const rows = DM.colsRows(m, 8); const mx = Math.max(1e-9, ...rows.map((r) => Math.max(r.a, r.b)));
+    html = '<div class="domRow bkHead"><small>' + esc(t('bkBuy')) + '</small><small></small><small style="text-align:right">' + esc(t('bkSell')) + '</small></div>' + rows.map((r, i) =>
+      '<div class="domRow"><div class="b">' + px(r.bl) + ' <small>' + (r.b ? fv(r.b) : '') + '</small><i style="width:' + pct(r.b, mx) + '%"></i></div><small>' + (i + 1) + '</small><div class="a">' + (r.a ? '<small>' + fv(r.a) + '</small> ' : '') + px(r.al) + '<i style="width:' + pct(r.a, mx) + '%"></i></div></div>').join('');
+  } else if (view === 'depth') {
+    const n = 16; const dc = DM.depthCurve(m, n); const W = 320, H = 130, base = 118;
+    if (!(dc.max > 0)) html = '<div class="hint" style="margin-top:0">' + esc(t('bkNoData')) + '</div>';
+    else {
+      const lmin = m.bestBid - (n - 1), lmax = m.bestAsk + (n - 1); const X = (l) => ((l - lmin) / (lmax - lmin) * W).toFixed(1); const Y = (c) => (base - c / dc.max * (base - 8)).toFixed(1);
+      const path = (arr, first) => 'M' + X(arr[0].lvl) + ',' + base + ' ' + arr.map((a, k) => 'L' + X(a.lvl) + ',' + Y(k ? arr[k - 1].cum : 0) + ' L' + X(a.lvl) + ',' + Y(a.cum)).join(' ') + ' L' + X(arr[arr.length - 1].lvl) + ',' + base + ' Z';
+      html = '<svg class="dpSvg" viewBox="0 0 ' + W + ' ' + H + '"><path d="' + path(dc.bids) + '" fill="var(--buy)" fill-opacity=".35" stroke="var(--buy)" stroke-width="1.5"/><path d="' + path(dc.asks) + '" fill="var(--sell)" fill-opacity=".35" stroke="var(--sell)" stroke-width="1.5"/>'
+        + '<text x="2" y="' + (H - 3) + '" fill="var(--mut)" font-size="10">' + px(lmin) + '</text><text x="' + (W - 2) + '" y="' + (H - 3) + '" fill="var(--mut)" font-size="10" text-anchor="end">' + px(lmax) + '</text><text x="' + (W / 2) + '" y="10" fill="var(--mut)" font-size="10" text-anchor="middle">Σ ' + fv(dc.max) + '</text></svg>';
+    }
+  } else if (view === 'profile') {
+    const pf = DM.profile(m, 13);
+    html = pf.rows.map((r) => '<div class="pfRow' + (r.poc ? ' poc' : r.va ? ' va' : '') + (r.lvl === m.center ? ' cur' : '') + '"><span class="pp">' + px(r.lvl) + '</span><div><i style="width:' + pct(r.v, pf.max) + '%"></i></div><small>' + (r.v ? fv(r.v) : '') + '</small></div>').join('')
+      + '<div class="hint">' + esc(pf.poc != null ? t('bkPoc', { p: px(pf.poc) }) + '. ' + t('bkZone') : t('bkNoData')) + '</div>';
+  } else if (view === 'heat') {
+    const rowsN = 13; const hm = DM.heat({ ticks: st.ticks, snaps: broker ? st.depthHist : null, now, winMs: broker ? 5 * 60000 : m.winMs, step: m.step, center: m.center, rows: rowsN, cols: 24 });
+    html = hm.grid.map((row, r) => { const l = m.center + Math.floor(rowsN / 2) - r; return '<div class="hmRow' + (l === m.center ? ' cur' : '') + '"><span>' + px(l) + '</span><div class="hmCells">' + row.map((v) => '<i style="opacity:' + (hm.max > 0 ? Math.max(0.04, v / hm.max).toFixed(2) : '0.04') + '"></i>').join('') + '</div></div>'; }).join('')
+      + '<div class="hint">' + esc(t('bkHeat')) + '</div>';
+  } else if (view === 'foot') {
+    const rowsN = 9, colsN = 5; const fp = DM.foot({ ticks: st.ticks, now, winMs: m.winMs, step: m.step, center: m.center, rows: rowsN, cols: colsN });
+    html = fp.cells.map((row, r) => { const l = m.center + Math.floor(rowsN / 2) - r; return '<div class="fpRow"><b>' + px(l) + '</b>' + row.map((c) => '<span class="' + (c.up > c.dn ? 'u' : c.dn > c.up ? 'd' : '') + '">' + (c.up || c.dn ? c.dn + '×' + c.up : '·') + '</span>').join('') + '</div>'; }).join('')
+      + '<div class="hint">' + esc(t('bkFoot')) + '</div>';
+  } else {
+    const pr = DM.pressure(m);
+    html = pr.pct == null ? '<div class="hint" style="margin-top:0">' + esc(t('bkNoMove')) + '</div>' : '<div class="prBar"><i class="u" style="width:' + pr.pct + '%"></i><i class="d" style="width:' + (100 - pr.pct) + '%"></i></div><div class="prTxt"><span style="color:var(--buy)">' + pr.pct + '%</span><span style="color:var(--sell)">' + (100 - pr.pct) + '%</span></div>'
+      + '<div class="hint">' + esc(t('bkPress', { b: pr.pct, s: 100 - pr.pct }) + '. ' + t(broker ? 'bkPressB' : 'bkPressQ')) + '</div>';
+  }
+  setHtml('scVBody', html);
+  $('scVSrc').textContent = broker ? t('srcBroker', { n: m.levelsN }) : t('srcQuotes'); $('scVInfo').textContent = broker ? '' : (m.winMs / 1000 >= 60 ? Math.round(m.winMs / 60000) + (st.s.lang === 'en' ? 'm' : 'м') : (m.winMs / 1000) + t('secShort'));
+}
+// Для проверок: ряды с настоящими ценами, переводятся в единицы протокола.
+window.__rpDepth = (rows) => { const sc = st.api.priceScale || 1; const r = rows.map((x) => ({ ...x, bid: x.bid ? x.bid * sc : x.bid, ask: x.ask ? x.ask * sc : x.ask })); st.depth = { at: Date.now(), rows: r }; pushDepthSnap(r); };
 setInterval(() => { if (!document.hidden && st.tab === 'scalp') renderScalp(); }, 500);
 window.__rpScalp = () => ({ ticks: st.ticks.length, depth: st.depth ? st.depth.rows.length : 0, win: st.scWin, lad: st.lad ? { step: st.lad.step, top: st.lad.top } : null, stats: st.scS || null });
 
@@ -1298,6 +1369,7 @@ function bindOnce() {
   bindNum('setDayLimit', 'dayLimitPct', 0); bindNum('setMaxLots', 'maxLots', 0); bindNum('setBeOffset', 'beOffset', 0);
   const bindChk = (id, key) => $(id).addEventListener('change', () => { st.s[key] = $(id).checked; saveSettings(); refreshDay(); compute(); });
   bindChk('setBlock', 'blockOnLimit'); bindChk('setConfirm', 'confirm'); bindChk('setAllowLive', 'allowLive'); bindChk('setAlert', 'alert'); $('setSoft').addEventListener('change', () => { st.s.soft = $('setSoft').checked; saveSettings(); st.bt = null; renderBt(); if (st.sym) { const tf = curTf(); runBacktest(st.sym, tf, st.sym.id + '|' + tf); } refreshSignal(); });
+  $('scVViews').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.s.domView = b.getAttribute('data-v'); saveSettings(); st.scSlowAt = 0; renderScalp(); });
   $('scanRun').addEventListener('click', runScan);
   $('scSell').addEventListener('click', () => { if (st.s.scOne !== false) send('sell', true); else $('sellBtn').click(); });
   $('scBuy').addEventListener('click', () => { if (st.s.scOne !== false) send('buy', true); else $('buyBtn').click(); });

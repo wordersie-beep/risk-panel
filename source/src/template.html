@@ -253,6 +253,25 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #acctRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #scAct{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin-top:0}
 #scChart{height:170px}
+#scVBody{font-variant-numeric:tabular-nums;margin-top:12px}
+.bkHead{padding:0 0 4px}
+.pfRow{position:relative;display:grid;grid-template-columns:86px 1fr 58px;align-items:center;height:24px;font-size:13px;border-top:1px solid var(--line)}
+.pfRow:first-child{border-top:0}
+.pfRow i{display:block;height:12px;border-radius:0 6px 6px 0;background:var(--mut);opacity:.35;min-width:1px}
+.pfRow.va i{background:var(--acc);opacity:.55}.pfRow.poc i{background:var(--acc);opacity:1}
+.pfRow .pp{color:var(--mut)}.pfRow.cur .pp{color:var(--text);font-weight:700}.pfRow small{color:var(--mut);text-align:right;font-size:11.5px}
+.hmRow{display:grid;grid-template-columns:64px 1fr;align-items:center;height:17px;font-size:11px;color:var(--mut)}
+.hmRow.cur{color:var(--text);font-weight:700}
+.hmCells{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;height:15px}
+.hmCells i{display:block;background:var(--acc);border-radius:2px}
+.fpRow{display:grid;grid-template-columns:64px repeat(5,1fr);gap:3px;align-items:center;height:28px;font-size:12px}
+.fpRow b{font-weight:500;color:var(--mut);font-size:11.5px}
+.fpRow span{text-align:center;border-radius:6px;padding:4px 0;background:var(--in)}
+.fpRow span.u{background:rgba(15,180,99,.24)}.fpRow span.d{background:rgba(255,90,44,.24)}
+.prBar{display:flex;height:22px;border-radius:999px;overflow:hidden;background:var(--in)}
+.prBar i{display:block}.prBar .u{background:var(--buy)}.prBar .d{background:var(--sell)}
+.prTxt{display:flex;justify-content:space-between;margin-top:8px;font-size:15px;font-weight:700}
+.dpSvg{width:100%;height:auto;display:block}
 #scLadBody{font-variant-numeric:tabular-nums}
 .lrow{position:relative;display:grid;grid-template-columns:86px 1fr 86px;align-items:center;height:26px;font-size:13.5px;border-top:1px solid var(--line);overflow:hidden}
 .lrow:first-child{border-top:0}
@@ -374,6 +393,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       <canvas id="scChart"></canvas>
     </div>
     <div class="card"><div class="lbl"><b data-t="scLad"></b><button class="sm" id="scCenter" style="padding:5px 12px;min-height:30px;font-size:12.5px"></button></div><div id="scLadBody"></div><div class="hint" id="scLadHint"></div></div>
+    <div class="card" id="scVCard"><div class="lbl"><b data-t="scBook"></b><span id="scVInfo"></span></div><div class="chips" id="scVViews"></div><div id="scVBody"></div><div class="hint" id="scVSrc"></div></div>
     <div class="card" id="scDomCard" style="display:none"><div class="lbl"><b data-t="scDom"></b><span id="scDomInfo"></span></div><div id="scDomBody"></div></div>
     <div class="card"><div class="lbl"><b data-t="scTape"></b><span id="scTapeInfo"></span></div><div id="scTapeBody"></div></div>
     <div class="card"><div class="grid2" id="scStats" style="margin-top:0"></div><div class="hint" id="scCost"></div></div>

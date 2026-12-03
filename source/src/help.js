@@ -66,6 +66,7 @@ export const HELP = {
             ['ЖДАТЬ (серая)', 'Хотя бы одно условие не выполнено. Ниже написано какое и с цифрами: например «тренд идёт 31 св., нужно не больше 12».'], ['ПОЧТИ (серая)', 'Не хватает ровно одного условия. Сигнала ещё нет, но он близко.'],
             ['Настройки → мягкий режим', 'Тренд до 20 свечей и отход цены до 3 размахов вместо 12 и 2. Сигналов больше, ложных тоже. Под проверкой на истории видно, сколько сигналов дал другой режим.'],
             ['Поставить стоп по свечам: N п.', 'Ставит стоп за ближайший минимум (для покупки) или максимум (для продажи). Объём пересчитается сам.']])
+          + p('Вкладка «Скальп», карточка «Стакан»: шесть видов на выбор. Две колонки (покупка и продажа по уровням), Глубина (накопленный объём), Профиль (где больше всего, зона 70%), Тепло (карта по времени), Кластеры (тики вниз × вверх), Давление (доля покупателей). Если cTrader прислал заявки брокера, показан настоящий стакан, источник подписан. Если нет, показано по котировкам: сколько секунд цена стояла на уровне. Это след цены, а не лимитные заявки.')
           + p('Подсказка обновляется раз в 20 секунд и при смене инструмента или таймфрейма.')
           + h3('Правило')
           + p('Панель берёт последние 160 свечей и две скользящие средние: быструю (EMA 20) и медленную (EMA 50). <b>ПОКУПКА</b> появляется, когда выполнено всё сразу:')
@@ -231,6 +232,7 @@ export const HELP = {
             ['WAIT (grey)', 'At least one condition is not met. The reason is written below with numbers, e.g. "trend is 31 bars old, need 12 at most".'], ['ALMOST (grey)', 'Exactly one condition is missing. No signal yet, but it is close.'],
             ['Settings → soft mode', 'Trend up to 20 bars and price up to 3 ranges away, instead of 12 and 2. More signals, more false ones. Under the history check you see how many signals the other mode gave.'],
             ['Set stop from candles: N pips', 'Puts the stop behind the nearest low (for a buy) or high (for a sell). The volume is recalculated.']])
+          + p('Scalp tab, Order book card: six views to choose from. Two columns (buy and sell by level), Depth (cumulative volume), Profile (where most, 70% zone), Heat (map over time), Clusters (down x up ticks), Pressure (share of buyers). If cTrader sends the broker order book, the real book is shown and the source is labelled. If not, it is drawn from quotes: how many seconds price stood at a level. That is price trace, not limit orders.')
           + p('The hint refreshes every 20 seconds and when you change the symbol or timeframe.')
           + h3('The rule')
           + p('The panel takes the last 160 candles and two moving averages: fast (EMA 20) and slow (EMA 50). <b>BUY</b> appears only when all of this is true:')
