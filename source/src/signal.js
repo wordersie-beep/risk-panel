@@ -10,6 +10,8 @@ export const SLOW = 50;
 export const ATR_LEN = 14;
 export const FRESH_BARS = 12;   // «начало тренда»: средние пересеклись не больше стольких свечей назад
 export const STRETCH_ATR = 2; // цена дальше от быстрой средней — вход поздний, ждать отката
+export const SOFT_FRESH_BARS = 20;   // мягкий режим: тренд до 20 свечей
+export const SOFT_STRETCH_ATR = 3;   // мягкий режим: отход цены до 3 размахов
 export const SWING_BARS = 10;   // стоп за минимум/максимум последних свечей
 export const SWING_PAD_ATR = 0.25;
 export const FLAT_ATR = 0.2;     // средние ближе этого друг к другу — тренда нет
@@ -60,8 +62,9 @@ export function trendOf(bars) {
 
 // bars — свечи выбранного таймфрейма по возрастанию времени, последняя ещё формируется.
 // higher — свечи старшего таймфрейма (можно null). sym — { pipPosition }.
-export function analyze({ bars, higher, sym, ask, bid }) {
-  const res = { state: 'none', reasons: [], dir: null, htf: null, crossAgo: null, atrPips: null, stopPips: null, stopSide: null };
+export function analyze({ bars, higher, sym, ask, bid, soft }) {
+  const maxFresh = soft ? SOFT_FRESH_BARS : FRESH_BARS; const maxStretch = soft ? SOFT_STRETCH_ATR : STRETCH_ATR;
+  const res = { state: 'none', reasons: [], dir: null, soft: !!soft, maxFresh, maxStretch, stretchAtr: null, gapAtr: null, near: false, htf: null, crossAgo: null, atrPips: null, stopPips: null, stopSide: null };
   if (!bars || bars.length < SLOW + ATR_LEN + 3) { res.reasons.push('few'); return res; }
   const closed = bars.slice(0, -1);
   const t = trendOf(closed);
@@ -70,8 +73,10 @@ export function analyze({ bars, higher, sym, ask, bid }) {
   res.dir = t.dir; res.crossAgo = t.crossAgo;
   res.atrPips = a != null ? a / pip : null;
   if (higher && higher.length >= SLOW + 3) res.htf = trendOf(higher.slice(0, -1)).dir;
+  res.gapAtr = a != null && t.fast != null ? Math.abs(t.fast - t.slow) / a : null;
   const last = closed[closed.length - 1];
-  const stretched = a != null && t.fast != null && Math.abs(last.c - t.fast) > STRETCH_ATR * a;
+  res.stretchAtr = a != null && t.fast != null ? Math.abs(last.c - t.fast) / a : null;
+  const stretched = res.stretchAtr != null && res.stretchAtr > maxStretch;
 
   const swing = closed.slice(-SWING_BARS);
   const lo = Math.min(...swing.map((b) => b.l)); const hi = Math.max(...swing.map((b) => b.h));
@@ -87,7 +92,7 @@ export function analyze({ bars, higher, sym, ask, bid }) {
   if (t.dir === 'flat' || t.dir == null) { res.reasons.push('flat'); return res; }
   const side = t.dir === 'up' ? 'buy' : 'sell';
   res.stopSide = side; res.stopPips = stopFor(side);
-  const fresh = t.crossAgo != null && t.crossAgo <= FRESH_BARS;
+  const fresh = t.crossAgo != null && t.crossAgo <= maxFresh;
   const against = (side === 'buy' && res.htf === 'down') || (side === 'sell' && res.htf === 'up');
   const candleOk = side === 'buy' ? last.c > last.o : last.c < last.o;
   if (!fresh) res.reasons.push('late');
@@ -95,13 +100,14 @@ export function analyze({ bars, higher, sym, ask, bid }) {
   if (against) res.reasons.push('htf');
   if (!candleOk) res.reasons.push('candle');
   if (!res.reasons.length) { res.state = side; res.reasons.push('ok'); }
+  else if (res.reasons.length === 1) res.near = true; // не хватает одного условия: «почти сигнал»
   return res;
 }
 
 // Проверка правила на истории. Вход по закрытию сигнальной свечи, стоп по свечам, цель R×стоп.
 // Новый сигнал не берётся, пока прошлая сделка не закрылась. Спред и проскальзывание не учитываются.
 // Если стоп и цель задеты одной свечой, засчитывается стоп.
-export function backtest({ bars, higher, sym, tfMin, htfMin, R }) {
+export function backtest({ bars, higher, sym, tfMin, htfMin, R, soft }) {
   const out = { n: 0, wins: 0, losses: 0, open: 0, totalR: 0, R: R > 0 ? R : 2, bars: bars ? bars.length : 0, trades: [] };
   const need = SLOW + ATR_LEN + 4;
   if (!bars || bars.length < need + 5) return out;
@@ -116,7 +122,7 @@ export function backtest({ bars, higher, sym, tfMin, htfMin, R }) {
       while (hp < higher.length && higher[hp].t + hstep <= tEnd) hp++;
       hs = higher.slice(Math.max(0, hp - 130), hp); hs.push({ t: tEnd, o: c, h: c, l: c, c });
     }
-    const r = analyze({ bars: bars.slice(Math.max(0, i - 220), i + 2), higher: hs, sym, ask: c, bid: c });
+    const r = analyze({ bars: bars.slice(Math.max(0, i - 220), i + 2), higher: hs, sym, ask: c, bid: c, soft });
     if ((r.state !== 'buy' && r.state !== 'sell') || !(r.stopPips > 0)) continue;
     const dir = r.state === 'buy' ? 1 : -1; const dist = r.stopPips * pip;
     const sl = c - dir * dist, tp = c + dir * dist * out.R;

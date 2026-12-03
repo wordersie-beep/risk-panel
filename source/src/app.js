@@ -5,7 +5,7 @@ import { symbolInfo, searchSymbols, CATS } from './symsearch.js';
 import { HELP, helpHtml, helpToc } from './help.js';
 import { createChart } from './chart.js';
 
-const VERSION = '0.11.0';
+const VERSION = '0.12.0';
 const $ = (id) => document.getElementById(id);
 
 const T = {
@@ -32,8 +32,8 @@ const T = {
     pNone: 'Укажи цену входа: впиши её, подвинь кнопками − / + или коснись нужного уровня на графике.', pInside: 'Цена входа слишком близко к текущей. Отодвинь её.',
     pRuleLimit: 'Лимит: цена ниже текущей — покупка, выше — продажа.', pRuleStop: 'Стоп-ордер: цена выше текущей — покупка, ниже — продажа.',
     rOkBuy: 'Тренд вверх начался {n} св. назад, цена рядом со средней, последняя свеча растущая.', rOkSell: 'Тренд вниз начался {n} св. назад, цена рядом со средней, последняя свеча падающая.',
-    rFlat: 'Тренда нет: средние рядом. Жди, пока цена выберет сторону.', rLateUp: 'Тренд вверх идёт уже {n} св. Начало упущено: жди отката или нового разворота.', rLateDown: 'Тренд вниз идёт уже {n} св. Начало упущено: жди отката или нового разворота.',
-    rStretched: 'Цена далеко убежала от средней. Жди отката.', rHtf: 'Старший таймфрейм {tf} смотрит в другую сторону.', rCandleUp: 'Последняя свеча падающая. Жди растущую свечу.', rCandleDown: 'Последняя свеча растущая. Жди падающую свечу.',
+    rFlat: 'Тренда нет: средние рядом. Жди, пока цена выберет сторону.', rFlatN: 'Тренда нет: средние рядом ({g} размаха, нужно от {m}). Жди, пока цена выберет сторону.', rLateUp: 'Тренд вверх идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.', rLateDown: 'Тренд вниз идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.',
+    rStretched: 'Цена ушла от средней на {x} размаха, нужно не больше {max}. Жди отката.', sigNear: 'ПОЧТИ', nearLead: 'Почти сигнал: не хватает одного условия.', sSoft: 'Мягкий режим подсказки: тренд до 20 свечей, отход цены до 3 размахов. Сигналов больше, ложных тоже', btCmp: 'Для сравнения, {mode}: сигналов {n}, итог {sum} R.', modeStrict: 'строгий режим', modeSoft: 'мягкий режим', rHtf: 'Старший таймфрейм {tf} смотрит в другую сторону.', rCandleUp: 'Последняя свеча падающая. Жди растущую свечу.', rCandleDown: 'Последняя свеча растущая. Жди падающую свечу.',
     rFew: 'Мало свечей для расчёта.', rErr: 'cTrader не отдал свечи: {msg}', sigStop: 'Поставить стоп по свечам: {n} п.', atr: 'размах',
     sigNote: 'Правило: EMA 20/50, ATR 14, стоп за минимум или максимум 10 свечей. Это индикатор, а не прогноз и не гарантия.',
     tEntry: 'Вход', tPos: 'Позиции', tDay: 'День', tSet: 'Настройки',
@@ -95,8 +95,8 @@ const T = {
     pNone: 'Set the entry price: type it, nudge it with − / + or tap the level on the chart.', pInside: 'The entry price is too close to the current price. Move it away.',
     pRuleLimit: 'Limit: below the current price is a buy, above is a sell.', pRuleStop: 'Stop order: above the current price is a buy, below is a sell.',
     rOkBuy: 'Uptrend started {n} bars ago, price is near the average, last candle is bullish.', rOkSell: 'Downtrend started {n} bars ago, price is near the average, last candle is bearish.',
-    rFlat: 'No trend: the averages are close. Wait for price to pick a side.', rLateUp: 'Uptrend is {n} bars old. The start is gone: wait for a pullback or a new reversal.', rLateDown: 'Downtrend is {n} bars old. The start is gone: wait for a pullback or a new reversal.',
-    rStretched: 'Price ran far from the average. Wait for a pullback.', rHtf: 'Higher timeframe {tf} points the other way.', rCandleUp: 'Last candle is bearish. Wait for a bullish candle.', rCandleDown: 'Last candle is bullish. Wait for a bearish candle.',
+    rFlat: 'No trend: the averages are close. Wait for price to pick a side.', rFlatN: 'No trend: the averages are close ({g} ranges apart, need {m}+). Wait for price to pick a side.', rLateUp: 'Uptrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.', rLateDown: 'Downtrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.',
+    rStretched: 'Price is {x} ranges from the average, need {max} at most. Wait for a pullback.', sigNear: 'ALMOST', nearLead: 'Almost a signal: one condition is missing.', sSoft: 'Soft hint mode: trend up to 20 bars, price up to 3 ranges away. More signals, more false ones', btCmp: 'For comparison, {mode}: {n} signals, result {sum} R.', modeStrict: 'strict mode', modeSoft: 'soft mode', rHtf: 'Higher timeframe {tf} points the other way.', rCandleUp: 'Last candle is bearish. Wait for a bullish candle.', rCandleDown: 'Last candle is bullish. Wait for a bearish candle.',
     rFew: 'Not enough candles.', rErr: 'cTrader did not return candles: {msg}', sigStop: 'Set stop from candles: {n} pips', atr: 'range',
     sigNote: 'Rule: EMA 20/50, ATR 14, stop beyond the 10-bar low or high. This is an indicator, not a forecast or a guarantee.',
     tEntry: 'Entry', tPos: 'Positions', tDay: 'Day', tSet: 'Settings',
@@ -140,7 +140,7 @@ const T = {
 const DEF = {
   lang: 'ru', riskMode: 'pct', riskPct: 1, riskMoney: 50, sl: {}, slDefault: 20, tpMode: 'r', tpR: 2, tpPips: 40,
   otype: 'market', trailing: false, confirm: true, dayLimitPct: 3, blockOnLimit: true, maxLots: 5, beOffset: 1,
-  allowLive: false, demoOk: {}, acct: {}, tf: 'M5', chart: true, ind: { ema: true, ema200: false, bb: false, fib: false, lv: false, rsi: false, bt: true }, levels: {}, alert: true, scOne: true, scanTf: ['M5', 'M15', 'H1', 'H4'], favs: ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'US500', 'NAS100'], last: '',
+  allowLive: false, demoOk: {}, acct: {}, tf: 'M5', chart: true, ind: { ema: true, ema200: false, bb: false, fib: false, lv: false, rsi: false, bt: true }, levels: {}, alert: true, soft: false, scOne: true, scanTf: ['M5', 'M15', 'H1', 'H4'], favs: ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'US500', 'NAS100'], last: '',
 };
 
 const st = {
@@ -360,7 +360,7 @@ async function refreshSignal() {
   if (seq !== st.sigSeq || !st.sym || st.sym.id !== sym.id) return;
   if (bars && bars.length) feedChart(sym, tf, bars);
   const q = st.quotes.get(sym.id) || {};
-  const res = bars && bars.length ? G.analyze({ bars, higher, sym, ask: q.ask, bid: q.bid }) : null;
+  const res = bars && bars.length ? G.analyze({ bars, higher, sym, ask: q.ask, bid: q.bid, soft: !!st.s.soft }) : null;
   st.sig = { symId: sym.id, tf, res, err, at: Date.now(), count: bars ? bars.length : 0 };
   const sk = sym.id + '|' + tf; const now = res ? res.state : null;
   if (st.lastSig && st.lastSig.key === sk && (now === 'buy' || now === 'sell') && now !== st.lastSig.state) signalAlert(sym, tf, now);
@@ -385,11 +385,14 @@ function renderSignal() {
   badge.className = 'badge ' + (r.state === 'buy' ? 'buy' : r.state === 'sell' ? 'sell' : 'wait');
   badge.textContent = r.state === 'buy' ? t('sigBuy') : r.state === 'sell' ? t('sigSell') : r.state === 'wait' ? t('sigWait') : t('sigNone');
   const up = r.dir === 'up'; const n = r.crossAgo != null ? r.crossAgo : '100+';
+  const num = (v) => (Math.round(v * 10) / 10).toString().replace('.', st.s.lang === 'en' ? '.' : ',');
   const line = (code) => ({
-    ok: t(up ? 'rOkBuy' : 'rOkSell', { n }), flat: t('rFlat'), late: t(up ? 'rLateUp' : 'rLateDown', { n }), stretched: t('rStretched'),
+    ok: t(up ? 'rOkBuy' : 'rOkSell', { n }), flat: r.gapAtr != null && r.gapAtr < G.FLAT_ATR ? t('rFlatN', { g: num(r.gapAtr), m: num(G.FLAT_ATR) }) : t('rFlat'),
+    late: t(up ? 'rLateUp' : 'rLateDown', { n, max: r.maxFresh }), stretched: t('rStretched', { x: num(r.stretchAtr), max: r.maxStretch }),
     htf: t('rHtf', { tf: G.TF_HIGHER[sg.tf] }), candle: t(up ? 'rCandleUp' : 'rCandleDown'), few: t('rFew'),
   }[code] || code);
-  text.textContent = r.reasons.map(line).join(' ');
+  if (r.near) badge.textContent = t('sigNear');
+  text.textContent = (r.near ? t('nearLead') + ' ' : '') + r.reasons.map(line).join(' ');
   if (r.stopPips > 0) { stop.style.display = 'block'; stop.textContent = t('sigStop', { n: r.stopPips }); stop.setAttribute('data-n', String(r.stopPips)); }
 }
 
@@ -432,17 +435,19 @@ async function runBacktest(sym, tf, key) {
   try { higher = await st.api.bars(sym.id, htf, Math.min(600, Math.ceil(n * G.TF_MIN[tf] / G.TF_MIN[htf]) + 90)); } catch (e) { higher = null; }
   if (st.cb.key !== key) return;
   const R = st.s.tpMode === 'r' && st.s.tpR > 0 ? st.s.tpR : 2;
-  let res = null; try { res = G.backtest({ bars: st.cb.bars, higher, sym, tfMin: G.TF_MIN[tf], htfMin: G.TF_MIN[htf], R }); } catch (e) { st.lastError = 'backtest: ' + String(e && e.message || e); }
-  st.bt = { key, tf, res }; renderBt();
+  let res = null, other = null; const bt = (soft) => G.backtest({ bars: st.cb.bars, higher, sym, tfMin: G.TF_MIN[tf], htfMin: G.TF_MIN[htf], R, soft });
+  try { res = bt(!!st.s.soft); other = bt(!st.s.soft); } catch (e) { st.lastError = 'backtest: ' + String(e && e.message || e); }
+  st.bt = { key, tf, res, other }; renderBt();
   if (st.chart && res) st.chart.setMarks(res.trades);
 }
+function fmtR(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + clean(Math.abs(v)).toFixed(1).replace('.0', ''); }
 function renderBt() {
   const el = $('btLine'); const b = st.bt;
   if (!b || !b.res || !st.sym || b.key !== st.sym.id + '|' + curTf()) { el.className = ''; el.textContent = ''; return; }
   const r = b.res; const sum = (r.totalR > 0 ? '+' : r.totalR < 0 ? '−' : '') + clean(Math.abs(r.totalR)).toFixed(1).replace('.0', '');
   const line = r.n ? t('btStat', { bars: r.bars, tf: b.tf, n: r.n, R: clean(r.R), w: r.wins, l: r.losses, o: r.open ? t('btOpen', { k: r.open }) : '', sum }) : t('btNone', { bars: r.bars, tf: b.tf });
   el.className = 'on';
-  el.innerHTML = '<b>' + esc(t('btHead')) + '.</b> ' + esc(line) + (r.n && r.n < 10 ? ' ' + esc(t('btFew')) : '') + ' <span style="color:var(--mut)">' + esc(t('btNote')) + '</span>';
+  el.innerHTML = '<b>' + esc(t('btHead')) + '.</b> ' + esc(line) + (r.n && r.n < 10 ? ' ' + esc(t('btFew')) : '') + (b.other ? ' ' + esc(t('btCmp', { mode: t(st.s.soft ? 'modeStrict' : 'modeSoft'), n: b.other.n, sum: fmtR(b.other.totalR) })) : '') + ' <span style="color:var(--mut)">' + esc(t('btNote')) + '</span>';
 }
 
 // ---------- Оповещение о смене подсказки ----------
@@ -481,7 +486,7 @@ async function runScan() {
       if (d) { try { cache[tf] = await st.api.bars(row.id, tf, 160); } catch (e) { cache[tf] = null; } }
       sc.done++; if (run === sc.seq) renderScanInfo();
     }
-    for (const tf of tfs) { const bars = cache[tf]; let r = null; try { r = bars && bars.length ? G.analyze({ bars, higher: cache[G.TF_HIGHER[tf]], sym: d }) : null; } catch (e) { r = null; } row.cells[tf] = r ? { state: r.state, dir: r.dir } : { state: 'none' }; }
+    for (const tf of tfs) { const bars = cache[tf]; let r = null; try { r = bars && bars.length ? G.analyze({ bars, higher: cache[G.TF_HIGHER[tf]], sym: d, soft: !!st.s.soft }) : null; } catch (e) { r = null; } row.cells[tf] = r ? { state: r.state, dir: r.dir } : { state: 'none' }; }
     row.busy = false; renderScan();
   }
   sc.running = false; sc.at = Date.now(); renderScan();
@@ -1154,7 +1159,7 @@ function fillForm() {
   $('setMaxLots').value = st.s.maxLots;
   $('setBeOffset').value = st.s.beOffset;
   $('setConfirm').checked = !!st.s.confirm;
-  $('setAlert').checked = !!st.s.alert;
+  $('setAlert').checked = !!st.s.alert; $('setSoft').checked = !!st.s.soft;
   $('setAllowLive').checked = !!st.s.allowLive;
   renderChips();
 }
@@ -1292,7 +1297,7 @@ function bindOnce() {
   const bindNum = (id, key, min) => $(id).addEventListener('input', () => { const v = numVal(id); st.s[key] = v >= (min || 0) ? v : (min || 0); saveSettings(); refreshDay(); compute(); });
   bindNum('setDayLimit', 'dayLimitPct', 0); bindNum('setMaxLots', 'maxLots', 0); bindNum('setBeOffset', 'beOffset', 0);
   const bindChk = (id, key) => $(id).addEventListener('change', () => { st.s[key] = $(id).checked; saveSettings(); refreshDay(); compute(); });
-  bindChk('setBlock', 'blockOnLimit'); bindChk('setConfirm', 'confirm'); bindChk('setAllowLive', 'allowLive'); bindChk('setAlert', 'alert');
+  bindChk('setBlock', 'blockOnLimit'); bindChk('setConfirm', 'confirm'); bindChk('setAllowLive', 'allowLive'); bindChk('setAlert', 'alert'); $('setSoft').addEventListener('change', () => { st.s.soft = $('setSoft').checked; saveSettings(); st.bt = null; renderBt(); if (st.sym) { const tf = curTf(); runBacktest(st.sym, tf, st.sym.id + '|' + tf); } refreshSignal(); });
   $('scanRun').addEventListener('click', runScan);
   $('scSell').addEventListener('click', () => { if (st.s.scOne !== false) send('sell', true); else $('sellBtn').click(); });
   $('scBuy').addEventListener('click', () => { if (st.s.scOne !== false) send('buy', true); else $('buyBtn').click(); });

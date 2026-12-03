@@ -132,16 +132,21 @@ export function createChart(canvas, opts) {
       ctx.stroke(); ctx.lineWidth = 1;
     };
     ctx.save(); ctx.beginPath(); ctx.rect(0, PAD_T - 2, W, H + 4); ctx.clip();
-    if (I.bb && s.bb) { lineOf(s.bb.up, '#6fb3c8', 1, yOf); lineOf(s.bb.dn, '#6fb3c8', 1, yOf); ctx.globalAlpha = 0.5; lineOf(s.bb.mid, '#6fb3c8', 1, yOf); ctx.globalAlpha = 1; }
+    ctx.globalAlpha = 0.4;
+    if (I.bb && s.bb) { lineOf(s.bb.up, '#6fb3c8', 1, yOf); lineOf(s.bb.dn, '#6fb3c8', 1, yOf); ctx.globalAlpha = 0.25; lineOf(s.bb.mid, '#6fb3c8', 1, yOf); ctx.globalAlpha = 0.4; }
+    if (I.ema200) lineOf(s.e200, '#e86ad0', 1, yOf);
+    if (I.ema !== false) { lineOf(s.slow, '#3b9bff', 1, yOf); lineOf(s.fast, colAcc, 1, yOf); }
+    ctx.globalAlpha = 1;
     // свечи
-    const bw = Math.max(1, Math.floor(s.barW * 0.72));
+    const bw = Math.max(1, Math.floor(s.barW * 0.82)); ctx.lineWidth = s.barW >= 4 ? 1.5 : 1;
     for (let i = i0; i <= i1; i++) {
       const b = s.bars[i]; const x = xOf(i); const up = b.c >= b.o; ctx.fillStyle = ctx.strokeStyle = up ? colUp : colDn;
       const xm = Math.round(x) + 0.5;
       ctx.beginPath(); ctx.moveTo(xm, yOf(b.h)); ctx.lineTo(xm, yOf(b.l)); ctx.stroke();
       const y1 = yOf(Math.max(b.o, b.c)), y2 = yOf(Math.min(b.o, b.c));
-      ctx.fillRect(Math.round(x - bw / 2), y1, bw, Math.max(1, y2 - y1));
+      ctx.fillRect(Math.round(x - bw / 2), y1, bw, Math.max(1.5, y2 - y1));
     }
+    ctx.lineWidth = 1;
     // прошлые сигналы: треугольник вверх — покупка, вниз — продажа; зелёный — дошёл до цели, красный — до стопа, серый — ещё в работе
     if (I.bt !== false) for (const m of s.marks) {
       const i = s.tIdx.get(m.t); if (i == null || i < i0 || i > i1) continue;
@@ -149,15 +154,13 @@ export function createChart(canvas, opts) {
       ctx.fillStyle = m.res === 'win' ? colUp : m.res === 'loss' ? colDn : colMut; ctx.strokeStyle = colText; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - r, y + d * r * 1.5); ctx.lineTo(x + r, y + d * r * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
-    if (I.ema200) lineOf(s.e200, '#e86ad0', 1.5, yOf);
-    if (I.ema !== false) { lineOf(s.slow, '#3b9bff', 1.6, yOf); lineOf(s.fast, colAcc, 1.6, yOf); }
     // авто-уровни
     let lvUp = null, lvDn = null;   // ближайшие уровни за пределами экрана
     if (I.lv) for (const l of s.lv) {
       if (l.price > hi) { if (!lvUp || l.price < lvUp.price) lvUp = l; continue; }
       if (l.price < lo) { if (!lvDn || l.price > lvDn.price) lvDn = l; continue; }
       const y = Math.round(yOf(l.price)) + 0.5;
-      ctx.strokeStyle = '#9aa7ba'; ctx.globalAlpha = 0.8; ctx.lineWidth = l.touches >= 3 ? 1.5 : 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
+      ctx.strokeStyle = '#9aa7ba'; ctx.globalAlpha = 0.4; ctx.lineWidth = l.touches >= 3 ? 1.5 : 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 1;
       tag(fmt(l.price) + ' ×' + l.touches, W - 4, y - 8, '#c3cbd8', 'right');
     }
     if (lvUp) tag('↑ ' + fmt(lvUp.price) + ' ×' + lvUp.touches, W - 4, PAD_T + 9, '#c3cbd8', 'right');

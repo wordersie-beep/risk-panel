@@ -99,6 +99,28 @@ assert.ok(candle, 'есть случай «жди растущую свечу»'
   assert.ok(found.atrPips > 20 && found.atrPips < 80);
 }
 
+
+// Объяснения с цифрами, «почти сигнал» и мягкий режим.
+{
+  const lateS = states[states.length - 1];
+  const bars = mk(withForming(lateS.closes));
+  const strict = G.analyze({ bars, sym }); const soft = G.analyze({ bars, sym, soft: true });
+  assert.equal(strict.maxFresh, 12); assert.equal(soft.maxFresh, 20); assert.equal(soft.maxStretch, 3);
+  assert.ok(strict.stretchAtr > 0 && strict.gapAtr > 0);
+  // один недостающий пункт = near; два и больше = нет
+  const one = states.find((x) => x.res.reasons.length === 1 && x.res.reasons[0] !== 'ok' && x.res.reasons[0] !== 'flat');
+  assert.ok(one && one.res.near === true, 'почти сигнал, когда не хватает одного условия');
+  assert.ok(states.every((x) => x.res.near === (x.res.reasons.length === 1 && x.res.reasons[0] !== 'ok' && x.res.reasons[0] !== 'few' && x.res.reasons[0] !== 'flat' && x.res.state === 'wait')));
+  // мягкий режим не бывает строже строгого: всё, что строгий считает сигналом, мягкий тоже
+  let moreSoft = 0;
+  for (const x of states) {
+    const b = mk(withForming(x.closes)); const a = G.analyze({ bars: b, sym }); const c = G.analyze({ bars: b, sym, soft: true });
+    if (a.state === 'buy' || a.state === 'sell') assert.equal(c.state, a.state);
+    if ((c.state === 'buy') && a.state !== 'buy') { moreSoft++; assert.ok(c.crossAgo <= 20 && c.stretchAtr <= 3); }
+  }
+  assert.ok(moreSoft >= 1, 'мягкий режим даёт больше сигналов: ' + moreSoft);
+}
+
 {
   // Проверка на истории: падение, затем разворот вверх и рост. Должна найтись покупка, а счёт сходиться.
   const pip = 0.0001; const closes = []; let p = 1.2;

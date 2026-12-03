@@ -63,7 +63,8 @@ export const HELP = {
           + kv([['M1 · M5 · M15 · M30 · H1 · H4 · D1', 'Таймфрейм подсказки и графика.'],
             ['Строка справа «M5 ↑ · M15 → · размах 12 п.»', 'Тренд на выбранном и на старшем таймфрейме: ↑ вверх, ↓ вниз, → тренда нет. Размах — средний размер свечи в пунктах.'],
             ['ПОКУПКА (зелёная)', 'Все условия для покупки выполнены.'], ['ПРОДАЖА (красная)', 'Все условия для продажи выполнены.'],
-            ['ЖДАТЬ (серая)', 'Хотя бы одно условие не выполнено. Ниже написано какое.'],
+            ['ЖДАТЬ (серая)', 'Хотя бы одно условие не выполнено. Ниже написано какое и с цифрами: например «тренд идёт 31 св., нужно не больше 12».'], ['ПОЧТИ (серая)', 'Не хватает ровно одного условия. Сигнала ещё нет, но он близко.'],
+            ['Настройки → мягкий режим', 'Тренд до 20 свечей и отход цены до 3 размахов вместо 12 и 2. Сигналов больше, ложных тоже. Под проверкой на истории видно, сколько сигналов дал другой режим.'],
             ['Поставить стоп по свечам: N п.', 'Ставит стоп за ближайший минимум (для покупки) или максимум (для продажи). Объём пересчитается сам.']])
           + p('Подсказка обновляется раз в 20 секунд и при смене инструмента или таймфрейма.')
           + h3('Правило')
@@ -227,7 +228,8 @@ export const HELP = {
           + kv([['M1 · M5 · M15 · M30 · H1 · H4 · D1', 'Timeframe of the hint and the chart.'],
             ['Line on the right “M5 ↑ · M15 → · range 12 pips”', 'Trend on the chosen and the higher timeframe: ↑ up, ↓ down, → no trend. Range is the average candle size in pips.'],
             ['BUY (green)', 'All buy conditions are met.'], ['SELL (red)', 'All sell conditions are met.'],
-            ['WAIT (grey)', 'At least one condition is not met. The reason is written below.'],
+            ['WAIT (grey)', 'At least one condition is not met. The reason is written below with numbers, e.g. "trend is 31 bars old, need 12 at most".'], ['ALMOST (grey)', 'Exactly one condition is missing. No signal yet, but it is close.'],
+            ['Settings → soft mode', 'Trend up to 20 bars and price up to 3 ranges away, instead of 12 and 2. More signals, more false ones. Under the history check you see how many signals the other mode gave.'],
             ['Set stop from candles: N pips', 'Puts the stop behind the nearest low (for a buy) or high (for a sell). The volume is recalculated.']])
           + p('The hint refreshes every 20 seconds and when you change the symbol or timeframe.')
           + h3('The rule')
