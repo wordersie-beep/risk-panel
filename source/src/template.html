@@ -298,6 +298,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #scanTfs .chip.on{background:var(--sel);color:var(--selt)}
 #scanGrid.many{gap:4px}#scanGrid.many button{border-radius:11px;font-size:13px;min-height:38px;padding:0 1px}#scanGrid.many button.nm{padding-left:2px;font-size:11.5px}#scanGrid.many .hd{font-size:10.5px}
 .actbars{display:flex;align-items:flex-end;gap:2px;height:54px}.actbars i{flex:1;background:var(--buy,#0fb463);border-radius:2px;min-height:3px;opacity:.85}
+.hxgrid{display:grid;grid-template-columns:1.8fr repeat(3,1fr);gap:6px 8px;align-items:center;margin-top:10px;font-size:13px}.hxgrid .hd{color:var(--mut,#8e8e95);text-align:center;font-size:12px}.hxgrid b small{color:var(--mut,#8e8e95);font-weight:500;display:block}.hxgrid span{text-align:center}.hxgrid .up{color:var(--buy,#0fb463)}.hxgrid .dn{color:var(--sell,#ff5a2c)}
 </style>
 </head>
 <body>
@@ -449,6 +450,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
       <div class="hint" data-t="scanHint"></div>
       <div class="hint" data-t="scanTfHint"></div>
     </div>
+    <div class="card" id="hxCard"><div class="lbl"><b data-t="hxT"></b><span id="hxInfo"></span></div>
+      <div class="hint" data-t="hxHint" style="margin:0 0 8px"></div>
+      <button class="sm wide" id="hxRun" data-t="hxRun"></button>
+      <div id="hxBody"></div></div>
   </section>
 
   <section class="tab" id="tab-set">

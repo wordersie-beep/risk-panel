@@ -1,4 +1,4 @@
-# Исходники Risk Panel 0.14.1
+# Исходники Risk Panel 0.15.0
 
 Сборка и проверка (из папки source, после `npm install`):
 node build.mjs && node test/build-host.mjs && node test/e2e.mjs && node test/e2e1.mjs && node --test test/*.test.mjs && node tools/audit.mjs

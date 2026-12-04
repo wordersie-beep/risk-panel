@@ -41,5 +41,10 @@ try {
   await page.waitForTimeout(2500);
   assert.ok(await f.locator('#scActCard').isVisible()); assert.ok((await f.locator('#scActBody .actbars i').count()) >= 10, 'столбики активности');
   assert.match(await f.locator('#scActInfo').innerText(), /Обычно|Тихо|Оживлённо|Очень активно/); console.log('  ✓ активность рынка: столбики и оценка');
+  await f.locator('#tabs button').nth(4).click(); await page.waitForTimeout(500);
+  await f.locator('#hxRun').evaluate((e) => e.click());
+  await f.locator('#hxInfo').filter({ hasText: 'Готово' }).waitFor({ timeout: 60000 });
+  assert.ok((await f.locator('#hxBody .hxgrid b').count()) >= 1, 'строки инструментов'); const hxt = await f.locator('#hxBody').innerText();
+  assert.match(hxt, /сделок|Сделок нет/); console.log('  ✓ проверка на истории:', hxt.replace(/\s+/g, ' ').slice(-170));
   assert.equal(errors.length, 0, errors.join('|')); console.log('  ✓ ошибок нет');
 } finally { await browser.close(); server.kill(); }

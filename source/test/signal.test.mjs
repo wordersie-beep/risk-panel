@@ -138,6 +138,11 @@ assert.ok(candle, 'есть случай «жди растущую свечу»'
   const cut = bars.filter((b) => b.t <= bt.trades[0].t + 300000);
   const bt2 = G.backtest({ bars: cut, higher: null, sym: { pipPosition: 4 }, tfMin: 5, htfMin: 15, R: 2 });
   assert.ok(bt2.n === 0 || bt2.trades[bt2.trades.length - 1].res === 'open', 'на обрезанной истории сделка ещё не закрыта');
+  // Спред вычитается из каждой сделки: чем он больше, тем хуже итог, и итог = gross − издержки.
+  const btc = G.backtest({ bars, higher: null, sym: { pipPosition: 4 }, tfMin: 5, htfMin: 15, R: 2, spreadPips: 2 });
+  assert.equal(btc.n, bt.n); assert.ok(btc.costR > 0 && btc.totalR < bt.totalR, 'спред уменьшает итог');
+  assert.ok(Math.abs(btc.totalR - (bt.totalR - btc.costR)) < 1e-9, 'итог = без спреда − издержки');
+  assert.equal(bt.costR, 0);
   console.log('backtest: сигналов ' + bt.n + ', цель ' + bt.wins + ', стоп ' + bt.losses + ', итог ' + bt.totalR + ' R');
 }
 console.log('signal: все проверки пройдены', '(покупок в сценарии: ' + buys.length + ', свечи после разворота: ' + buys.map((x) => x.k).join(',') + ')');

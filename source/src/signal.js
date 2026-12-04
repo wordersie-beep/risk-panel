@@ -107,8 +107,8 @@ export function analyze({ bars, higher, sym, ask, bid, soft }) {
 // Проверка правила на истории. Вход по закрытию сигнальной свечи, стоп по свечам, цель R×стоп.
 // Новый сигнал не берётся, пока прошлая сделка не закрылась. Спред и проскальзывание не учитываются.
 // Если стоп и цель задеты одной свечой, засчитывается стоп.
-export function backtest({ bars, higher, sym, tfMin, htfMin, R, soft }) {
-  const out = { n: 0, wins: 0, losses: 0, open: 0, totalR: 0, R: R > 0 ? R : 2, bars: bars ? bars.length : 0, trades: [] };
+export function backtest({ bars, higher, sym, tfMin, htfMin, R, soft, spreadPips = 0 }) {
+  const out = { n: 0, wins: 0, losses: 0, open: 0, totalR: 0, costR: 0, R: R > 0 ? R : 2, bars: bars ? bars.length : 0, trades: [] };
   const need = SLOW + ATR_LEN + 4;
   if (!bars || bars.length < need + 5) return out;
   const pip = Math.pow(10, -(sym && sym.pipPosition != null ? sym.pipPosition : 4));
@@ -133,7 +133,8 @@ export function backtest({ bars, higher, sym, tfMin, htfMin, R, soft }) {
       if (dir > 0 ? b.h >= tp : b.l <= tp) { res = 'win'; exit = j; break; }
     }
     out.trades.push({ t: bars[i].t, side: r.state, entry: c, sl, tp, res, exitT: bars[exit].t });
-    out.n++; if (res === 'win') { out.wins++; out.totalR += out.R; } else if (res === 'loss') { out.losses++; out.totalR -= 1; } else out.open++;
+    const cost = spreadPips > 0 ? spreadPips / r.stopPips : 0;   // спред при входе в долях риска (R)
+    out.n++; if (res === 'win') { out.wins++; out.totalR += out.R - cost; out.costR += cost; } else if (res === 'loss') { out.losses++; out.totalR -= 1 + cost; out.costR += cost; } else out.open++;
     busy = res === 'open' ? bars.length : exit;
   }
   return out;
