@@ -6,7 +6,7 @@ import { symbolInfo, searchSymbols, CATS } from './symsearch.js';
 import { HELP, helpHtml, helpToc } from './help.js';
 import { createChart } from './chart.js';
 
-const VERSION = '0.13.3';
+const VERSION = '0.13.4';
 const $ = (id) => document.getElementById(id);
 
 const T = {
@@ -34,7 +34,7 @@ const T = {
     pRuleLimit: 'Лимит: цена ниже текущей — покупка, выше — продажа.', pRuleStop: 'Стоп-ордер: цена выше текущей — покупка, ниже — продажа.',
     rOkBuy: 'Тренд вверх начался {n} св. назад, цена рядом со средней, последняя свеча растущая.', rOkSell: 'Тренд вниз начался {n} св. назад, цена рядом со средней, последняя свеча падающая.',
     rFlat: 'Тренда нет: средние рядом. Жди, пока цена выберет сторону.', rFlatN: 'Тренда нет: средние рядом ({g} размаха, нужно от {m}). Жди, пока цена выберет сторону.', rLateUp: 'Тренд вверх идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.', rLateDown: 'Тренд вниз идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.',
-    rStretched: 'Цена ушла от средней на {x} размаха, нужно не больше {max}. Жди отката.', sigNear: 'ПОЧТИ', scBook: 'Стакан', bv_cols: 'Две колонки', bv_depth: 'Глубина', bv_profile: 'Профиль', bv_heat: 'Тепло', bv_foot: 'Кластеры', bv_press: 'Давление', secShort: 'с',
+    rStretched: 'Цена ушла от средней на {x} размаха, нужно не больше {max}. Жди отката.', sigNear: 'ПОЧТИ', scBook: 'Стакан', scStop: 'Закрыть всё и остановить', scClose: 'Закрыть', bv_cols: 'Две колонки', bv_depth: 'Глубина', bv_profile: 'Профиль', bv_heat: 'Тепло', bv_foot: 'Кластеры', bv_press: 'Давление', secShort: 'с',
     srcBroker: 'Источник: стакан брокера, заявки с cTrader ({n} ур.). Объём в лотах.', srcQuotes: 'cTrader заявки не присылает. Показано по котировкам: сколько секунд цена стояла на уровне. Это след цены, а не лимитные заявки.',
     bkBuy: 'Покупка', bkSell: 'Продажа', bkPoc: 'Больше всего времени/объёма: {p}', bkZone: 'Зона 70% подсвечена', bkPress: 'Покупатели {b}% · продавцы {s}%',
     bkPressB: 'Объём заявок на 10 уровнях под ценой против объёма над ценой.', bkPressQ: 'Тики вверх против тиков вниз за окно. Это движение цены, а не заявки.', bkFoot: 'В клетке: тики вниз × тики вверх на этом уровне. Столбцы: от старых к новым.', bkHeat: 'Столбцы: время слева направо, строки: цены. Ярче: дольше стояла цена (или больше заявок).', bkNoData: 'Жду котировки…', bkNoMove: 'Цена пока не двигалась: считать нечего.', nearLead: 'Почти сигнал: не хватает одного условия.', sSoft: 'Мягкий режим подсказки: тренд до 20 свечей, отход цены до 3 размахов. Сигналов больше, ложных тоже', btCmp: 'Для сравнения, {mode}: сигналов {n}, итог {sum} R.', modeStrict: 'строгий режим', modeSoft: 'мягкий режим', rHtf: 'Старший таймфрейм {tf} смотрит в другую сторону.', rCandleUp: 'Последняя свеча падающая. Жди растущую свечу.', rCandleDown: 'Последняя свеча растущая. Жди падающую свечу.',
@@ -100,7 +100,7 @@ const T = {
     pRuleLimit: 'Limit: below the current price is a buy, above is a sell.', pRuleStop: 'Stop order: above the current price is a buy, below is a sell.',
     rOkBuy: 'Uptrend started {n} bars ago, price is near the average, last candle is bullish.', rOkSell: 'Downtrend started {n} bars ago, price is near the average, last candle is bearish.',
     rFlat: 'No trend: the averages are close. Wait for price to pick a side.', rFlatN: 'No trend: the averages are close ({g} ranges apart, need {m}+). Wait for price to pick a side.', rLateUp: 'Uptrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.', rLateDown: 'Downtrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.',
-    rStretched: 'Price is {x} ranges from the average, need {max} at most. Wait for a pullback.', sigNear: 'ALMOST', scBook: 'Order book', bv_cols: 'Two columns', bv_depth: 'Depth', bv_profile: 'Profile', bv_heat: 'Heat', bv_foot: 'Clusters', bv_press: 'Pressure', secShort: 's',
+    rStretched: 'Price is {x} ranges from the average, need {max} at most. Wait for a pullback.', sigNear: 'ALMOST', scBook: 'Order book', scStop: 'Close all and stop', scClose: 'Close', bv_cols: 'Two columns', bv_depth: 'Depth', bv_profile: 'Profile', bv_heat: 'Heat', bv_foot: 'Clusters', bv_press: 'Pressure', secShort: 's',
     srcBroker: 'Source: broker order book from cTrader ({n} levels). Volume in lots.', srcQuotes: 'cTrader does not send orders. Shown from quotes: how many seconds price stood at a level. It is price trace, not limit orders.',
     bkBuy: 'Buy', bkSell: 'Sell', bkPoc: 'Most time/volume: {p}', bkZone: '70% zone highlighted', bkPress: 'Buyers {b}% · sellers {s}%',
     bkPressB: 'Order volume on 10 levels below price against volume above price.', bkPressQ: 'Up ticks against down ticks in the window. This is price movement, not orders.', bkFoot: 'In a cell: down ticks × up ticks at that level. Columns: old to new.', bkHeat: 'Columns: time left to right, rows: prices. Brighter: price stood longer (or more orders).', bkNoData: 'Waiting for quotes…', bkNoMove: 'Price has not moved yet: nothing to count.', nearLead: 'Almost a signal: one condition is missing.', sSoft: 'Soft hint mode: trend up to 20 bars, price up to 3 ranges away. More signals, more false ones', btCmp: 'For comparison, {mode}: {n} signals, result {sum} R.', modeStrict: 'strict mode', modeSoft: 'soft mode', rHtf: 'Higher timeframe {tf} points the other way.', rCandleUp: 'Last candle is bearish. Wait for a bullish candle.', rCandleDown: 'Last candle is bullish. Wait for a bearish candle.',
@@ -1033,6 +1033,7 @@ function renderPositions() {
     }).join('');
   }
   $('posTotal').textContent = hasTotal ? money(total) : '';
+  renderScalpPos(total, hasTotal);
   const ca = $('closeAll');
   ca.style.display = st.positions.length > 1 ? 'block' : 'none';
   ca.textContent = st.armed === 'all' ? t('again') : t('closeAll');
@@ -1097,6 +1098,19 @@ async function posAction(id, act, root) {
   }
   st.busy = false;
   setTimeout(refreshAll, 500); setTimeout(refreshAll, 2000);
+}
+
+// Быстрое закрытие на вкладке «Скальп»: одно нажатие, без подтверждения (закрытие снижает риск).
+function renderScalpPos(total, hasTotal) {
+  const card = $('scQuick'); if (!card) return;
+  card.style.display = st.positions.length ? 'block' : 'none';
+  $('scPosTotal').textContent = hasTotal ? money(total) : '';
+  $('scPosList').innerHTML = st.positions.map((p) => {
+    const net = posNet(p);
+    return '<div class="pos" data-id="' + p.id + '"><div class="h"><b>' + esc(p.symbolName) + '</b><span class="side ' + p.side + '">' + esc(t(p.side)) + '</span><span>' + esc(C.fmtLots(posLots(p))) + '</span>'
+      + '<span class="pnl ' + (net == null ? '' : net >= 0 ? 'up' : 'dn') + '">' + esc(net == null ? '—' : money(net)) + '</span>'
+      + '<button class="sm red" data-sc="close" style="margin-left:8px">' + esc(t('scClose')) + '</button></div></div>';
+  }).join('');
 }
 
 async function closeAll() {
@@ -1291,7 +1305,7 @@ function bindOnce() {
     Array.from($('tabs').children).forEach((x) => { x.className = x === b ? 'on' : ''; });
     document.querySelectorAll('.tab').forEach((x) => { x.className = 'tab' + (x.id === 'tab-' + st.tab ? ' on' : ''); });
     if (st.tab === 'entry' && st.chart) requestAnimationFrame(() => st.chart.resize());
-    if (st.tab === 'pos') { refreshPositions(); syncPositions(false); }
+    if (st.tab === 'pos' || st.tab === 'scalp') { refreshPositions(); syncPositions(false); }
     if (st.tab === 'scalp') { st.scSlowAt = 0; renderScalp(); }
     if (st.tab === 'scan') { renderScan(); if (!st.scan.running && Date.now() - st.scan.at > 180000) runScan(); }
     if (st.tab === 'day') refreshDay();
@@ -1410,6 +1424,11 @@ function bindOnce() {
     setTimeout(refreshAll, 500);
   });
   $('closeAll').addEventListener('click', closeAll);
+  $('scPosList').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sc="close"]'); if (!b) return;
+    const id = b.closest('.pos').getAttribute('data-id'); st.armed = 'c' + id; posAction(id, 'close', null);
+  });
+  $('scCloseAll').addEventListener('click', () => { st.armed = 'all'; closeAll(); });
   $('dayRefresh').addEventListener('click', () => { refreshAccount(); refreshPositions(); refreshDay(); });
   $('setLang').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.s.lang = b.getAttribute('data-v'); st.s.langSet = true; saveSettings(); applyLang(); compute(); renderPositions(); renderDay(); });
   const bindNum = (id, key, min) => $(id).addEventListener('input', () => { const v = numVal(id); st.s[key] = v >= (min || 0) ? v : (min || 0); saveSettings(); refreshDay(); compute(); });

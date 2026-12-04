@@ -24,6 +24,7 @@ try {
   await f.locator('#manAdd').click(); await page.waitForTimeout(800);
   const t = await f.locator('#posList').innerText();
   assert.match(t, /EURUSD/); assert.match(t, /0\.05/); console.log('  ✓ позиция добавлена вручную: EURUSD 0.05');
-  await f.locator('#posList [data-act="close"]').first().click().catch(() => {});
+  await f.locator('#tabs button').nth(1).click(); await page.waitForTimeout(500);
+  assert.ok(await f.locator('#scQuick').isVisible()); assert.ok(await f.locator('#scPosList button[data-sc="close"]').count() >= 1); assert.ok(await f.locator('#scCloseAll').isVisible()); console.log('  ✓ на «Скальпе» есть «Закрыть» и «Закрыть всё»');
   assert.equal(errors.length, 0, errors.join('|')); console.log('  ✓ ошибок нет');
 } finally { await browser.close(); server.kill(); }
