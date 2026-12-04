@@ -63,6 +63,7 @@ const ordMsg = (o, type, status) => ({ payloadType: 'PROTO_EXECUTION_EVENT', exe
   order: { orderId: o.id, orderType: o.kind, orderStatus: status, limitPrice: o.kind === 'LIMIT' ? o.price : 0, stopPrice: o.kind === 'STOP' ? o.price : 0, stopLoss: o.sl || 0, takeProfit: o.tp || 0,
     tradeData: { symbolId: o.symbolId, volume: o.volume, tradeSide: o.side === 1 ? 'BUY' : 'SELL', label: 'RiskPanel' } },
   position: { positionId: o.id + 1000, positionStatus: 'POSITION_STATUS_CREATED', price: 0, stopLoss: 0, takeProfit: 0, tradeData: { symbolId: o.symbolId, volume: 0, tradeSide: o.side === 1 ? 'BUY' : 'SELL' } } });
+reg(S.openInternalUrlHandler, 'openurl', () => of({}));
 reg(S.cancelOrderHandler, 'cancel', (d) => {
   const o = orders.get(Number(d.orderId));
   if (!o) { const rej = { payloadType: 'PROTO_EXECUTION_EVENT', executionType: 'ORDER_CANCEL_REJECTED', errorCode: 'ORDER_NOT_FOUND', order: { orderId: Number(d.orderId), orderType: 'LIMIT', orderStatus: 'ORDER_STATUS_CANCELLED', tradeData: {} } };

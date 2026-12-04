@@ -6,7 +6,7 @@ import { symbolInfo, searchSymbols, CATS } from './symsearch.js';
 import { HELP, helpHtml, helpToc } from './help.js';
 import { createChart } from './chart.js';
 
-const VERSION = '0.13.4';
+const VERSION = '0.14.0';
 const $ = (id) => document.getElementById(id);
 
 const T = {
@@ -34,7 +34,7 @@ const T = {
     pRuleLimit: 'Лимит: цена ниже текущей — покупка, выше — продажа.', pRuleStop: 'Стоп-ордер: цена выше текущей — покупка, ниже — продажа.',
     rOkBuy: 'Тренд вверх начался {n} св. назад, цена рядом со средней, последняя свеча растущая.', rOkSell: 'Тренд вниз начался {n} св. назад, цена рядом со средней, последняя свеча падающая.',
     rFlat: 'Тренда нет: средние рядом. Жди, пока цена выберет сторону.', rFlatN: 'Тренда нет: средние рядом ({g} размаха, нужно от {m}). Жди, пока цена выберет сторону.', rLateUp: 'Тренд вверх идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.', rLateDown: 'Тренд вниз идёт уже {n} св., нужно не больше {max}. Начало упущено: жди отката или нового разворота.',
-    rStretched: 'Цена ушла от средней на {x} размаха, нужно не больше {max}. Жди отката.', sigNear: 'ПОЧТИ', scBook: 'Стакан', scStop: 'Закрыть всё и остановить', scClose: 'Закрыть', bv_cols: 'Две колонки', bv_depth: 'Глубина', bv_profile: 'Профиль', bv_heat: 'Тепло', bv_foot: 'Кластеры', bv_press: 'Давление', secShort: 'с',
+    rStretched: 'Цена ушла от средней на {x} размаха, нужно не больше {max}. Жди отката.', sigNear: 'ПОЧТИ', scBook: 'Стакан', openIn: 'Открываю позицию в cTrader…', openOk: 'cTrader открыл позицию. Сверни панель (потяни вниз), чтобы увидеть её.', openFail: 'cTrader не открыл позицию: {e}', actT: 'Активность рынка', actNote: 'Тиковый объём свечей M1: сколько котировок пришло за минуту. Это не лоты, но показывает, жив ли рынок. Брокер реальных объёмов и заявок других участников не отдаёт.', actQuiet: 'Тихо', actNormal: 'Обычно', actBusy: 'Оживлённо', actHot: 'Очень активно', actVs: '{x}× от обычного', actSpeed: 'Тики: {r} в сек, {k}× к минуте', actLoad: 'Считаю…', actNone: 'Нет данных по минутным свечам', scStop: 'Закрыть всё и остановить', scClose: 'Закрыть', bv_cols: 'Две колонки', bv_depth: 'Глубина', bv_profile: 'Профиль', bv_heat: 'Тепло', bv_foot: 'Кластеры', bv_press: 'Давление', secShort: 'с',
     srcBroker: 'Источник: стакан брокера, заявки с cTrader ({n} ур.). Объём в лотах.', srcQuotes: 'cTrader заявки не присылает. Показано по котировкам: сколько секунд цена стояла на уровне. Это след цены, а не лимитные заявки.',
     bkBuy: 'Покупка', bkSell: 'Продажа', bkPoc: 'Больше всего времени/объёма: {p}', bkZone: 'Зона 70% подсвечена', bkPress: 'Покупатели {b}% · продавцы {s}%',
     bkPressB: 'Объём заявок на 10 уровнях под ценой против объёма над ценой.', bkPressQ: 'Тики вверх против тиков вниз за окно. Это движение цены, а не заявки.', bkFoot: 'В клетке: тики вниз × тики вверх на этом уровне. Столбцы: от старых к новым.', bkHeat: 'Столбцы: время слева направо, строки: цены. Ярче: дольше стояла цена (или больше заявок).', bkNoData: 'Жду котировки…', bkNoMove: 'Цена пока не двигалась: считать нечего.', nearLead: 'Почти сигнал: не хватает одного условия.', sSoft: 'Мягкий режим подсказки: тренд до 20 свечей, отход цены до 3 размахов. Сигналов больше, ложных тоже', btCmp: 'Для сравнения, {mode}: сигналов {n}, итог {sum} R.', modeStrict: 'строгий режим', modeSoft: 'мягкий режим', rHtf: 'Старший таймфрейм {tf} смотрит в другую сторону.', rCandleUp: 'Последняя свеча падающая. Жди растущую свечу.', rCandleDown: 'Последняя свеча растущая. Жди падающую свечу.',
@@ -100,7 +100,7 @@ const T = {
     pRuleLimit: 'Limit: below the current price is a buy, above is a sell.', pRuleStop: 'Stop order: above the current price is a buy, below is a sell.',
     rOkBuy: 'Uptrend started {n} bars ago, price is near the average, last candle is bullish.', rOkSell: 'Downtrend started {n} bars ago, price is near the average, last candle is bearish.',
     rFlat: 'No trend: the averages are close. Wait for price to pick a side.', rFlatN: 'No trend: the averages are close ({g} ranges apart, need {m}+). Wait for price to pick a side.', rLateUp: 'Uptrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.', rLateDown: 'Downtrend is {n} bars old, need {max} at most. The start is gone: wait for a pullback or a new reversal.',
-    rStretched: 'Price is {x} ranges from the average, need {max} at most. Wait for a pullback.', sigNear: 'ALMOST', scBook: 'Order book', scStop: 'Close all and stop', scClose: 'Close', bv_cols: 'Two columns', bv_depth: 'Depth', bv_profile: 'Profile', bv_heat: 'Heat', bv_foot: 'Clusters', bv_press: 'Pressure', secShort: 's',
+    rStretched: 'Price is {x} ranges from the average, need {max} at most. Wait for a pullback.', sigNear: 'ALMOST', scBook: 'Order book', openIn: 'Opening the position in cTrader…', openOk: 'cTrader opened the position. Pull the panel down to see it.', openFail: 'cTrader did not open the position: {e}', actT: 'Market activity', actNote: 'Tick volume of M1 candles: how many quotes arrived per minute. Not lots, but shows if the market is alive. The broker does not provide real volumes or other traders\' orders.', actQuiet: 'Quiet', actNormal: 'Normal', actBusy: 'Busy', actHot: 'Very active', actVs: '{x}x of normal', actSpeed: 'Ticks: {r}/s, {k}x vs minute', actLoad: 'Calculating…', actNone: 'No M1 candle data', scStop: 'Close all and stop', scClose: 'Close', bv_cols: 'Two columns', bv_depth: 'Depth', bv_profile: 'Profile', bv_heat: 'Heat', bv_foot: 'Clusters', bv_press: 'Pressure', secShort: 's',
     srcBroker: 'Source: broker order book from cTrader ({n} levels). Volume in lots.', srcQuotes: 'cTrader does not send orders. Shown from quotes: how many seconds price stood at a level. It is price trace, not limit orders.',
     bkBuy: 'Buy', bkSell: 'Sell', bkPoc: 'Most time/volume: {p}', bkZone: '70% zone highlighted', bkPress: 'Buyers {b}% · sellers {s}%',
     bkPressB: 'Order volume on 10 levels below price against volume above price.', bkPressQ: 'Up ticks against down ticks in the window. This is price movement, not orders.', bkFoot: 'In a cell: down ticks × up ticks at that level. Columns: old to new.', bkHeat: 'Columns: time left to right, rows: prices. Brighter: price stood longer (or more orders).', bkNoData: 'Waiting for quotes…', bkNoMove: 'Price has not moved yet: nothing to count.', nearLead: 'Almost a signal: one condition is missing.', sSoft: 'Soft hint mode: trend up to 20 bars, price up to 3 ranges away. More signals, more false ones', btCmp: 'For comparison, {mode}: {n} signals, result {sum} R.', modeStrict: 'strict mode', modeSoft: 'soft mode', rHtf: 'Higher timeframe {tf} points the other way.', rCandleUp: 'Last candle is bearish. Wait for a bullish candle.', rCandleDown: 'Last candle is bullish. Wait for a bearish candle.',
@@ -721,6 +721,29 @@ function scStats() {
   for (let i = tk.length - 1; i >= 0; i--) { const x = tk[i]; const from = Math.max(x.t, t0); if (end > from) { wSum += x.bid * (end - from); wT += end - from; } if (x.bid < lo) lo = x.bid; if (x.bid > hi) hi = x.bid; end = from; if (x.t <= t0) break; }
   return { sp: (last.ask - last.bid) / pip, spAvg: spN ? spSum / spN : 0, spMax, n10, lo, hi, avg: wT > 0 ? wSum / wT : last.bid, range: (hi - lo) / pip, bid: last.bid, ask: last.ask };
 }
+// Активность рынка: свечи M1 берём раз в 20 секунд, скорость тиков считаем из своих котировок.
+async function refreshActivity() {
+  const sym = st.sym; if (!sym || !st.api || !st.api.bars) return;
+  const a = st.act; if (a && a.symId === sym.id && Date.now() - a.at < 20000) return;
+  st.act = { symId: sym.id, at: Date.now(), bars: a && a.symId === sym.id ? a.bars : null };
+  try { const b = await st.api.bars(sym.id, 'M1', 40); if (st.sym && st.sym.id === sym.id) st.act = { symId: sym.id, at: Date.now(), bars: b }; } catch (e) { /* без активности */ }
+}
+function renderActivity() {
+  const card = $('scActCard'); if (!card) return; card.style.display = 'block';
+  refreshActivity();
+  const a = st.act; const s = st.scS;
+  const vols = a && a.bars ? a.bars.map((b) => b.v) : [];
+  const nA = s ? s.n10 : 0;
+  let n60 = 0; { const now = Date.now(); for (let i = st.ticks.length - 1; i >= 0; i--) { if (now - st.ticks[i].t > 60000) break; n60++; } }
+  const R = a && a.bars && vols.every((x) => x == null) ? null : DM.activity({ vols, n10: nA, n60 });
+  if (!R) { setHtml('scActBody', '<div class="empty">' + esc(a && a.bars ? t('actNone') : t('actLoad')) + '</div>'); $('scActInfo').textContent = ''; return; }
+  const names = { quiet: 'actQuiet', normal: 'actNormal', busy: 'actBusy', hot: 'actHot' };
+  const mx = Math.max(1, ...R.bars);
+  const bars = R.bars.map((v, i) => '<i style="height:' + Math.max(3, Math.round(v / mx * 100)) + '%;' + (i === R.bars.length - 1 ? 'opacity:.45' : '') + '"></i>').join('');
+  $('scActInfo').textContent = R.level ? t(names[R.level]) : '';
+  setHtml('scActBody', '<div class="actbars">' + bars + '</div><div class="hint" style="margin-top:6px">' + (R.ratio != null ? esc(t('actVs', { x: R.ratio.toFixed(1) })) + ' · ' : '') + (R.speed != null ? esc(t('actSpeed', { r: R.rate10.toFixed(1), k: R.speed.toFixed(1) })) : '') + '</div>');
+}
+
 function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const m = raw / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
 function drawTicks() {
   const cv = $('scChart'); const r = cv.getBoundingClientRect(); if (!r.width) return;
@@ -772,6 +795,7 @@ function renderScalp() {
   drawTicks();
   const slow = now - st.scSlowAt >= 1000; if (slow) { st.scSlowAt = now; st.scS = scStats(); }
   const s = st.scS;
+  renderActivity();
   // лестница: отметки цены двигаются сразу, счётчики тиков раз в секунду
   if (last) {
     const L = ladder(last.bid, last.ask); const ix = (p) => Math.round((L.top - p) / L.step);
@@ -1407,7 +1431,15 @@ function bindOnce() {
     const b = e.target.closest('button[data-act]');
     if (!b) {   // нажатие на саму позицию: открыть её в cTrader
       const h = e.target.closest('.pos .h, .pos .meta'); const r = h && h.closest('.pos');
-      if (r && st.api && st.api.openInternal) { st.api.openInternal('/positions/' + encodeURIComponent(r.getAttribute('data-id')) + '/details'); }
+      if (r && st.api && st.api.openInternal) {
+        const id = encodeURIComponent(r.getAttribute('data-id'));
+        toast(t('openIn'));
+        (async () => {
+          let res = await st.api.openInternal('/positions/' + id + '/details');
+          if (res && !res.ok) res = await st.api.openInternal('/positions/' + id + '/protect');   // запасной экран той же позиции
+          toast(res && res.ok ? t('openOk') : t('openFail', { e: (res && res.err) || '' }), !(res && res.ok));
+        })();
+      }
       return;
     }
     const root = b.closest('.pos');

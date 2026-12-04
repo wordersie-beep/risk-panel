@@ -73,7 +73,8 @@ function parseBars(root, scale, count) {
     else continue;
     let t = num(e.utcTimestampInMinutes) != null ? num(e.utcTimestampInMinutes) * 60000 : (num(e.timestamp) ?? num(e.utcTimestamp) ?? (typeof e.timestamp === 'string' ? Date.parse(e.timestamp) : null));
     if (t == null || !isFinite(t)) t = i;
-    out.push({ t, o: o / scale, h: h / scale, l: l / scale, c: c / scale });
+    const vol = num(e.volume);
+    out.push({ t, o: o / scale, h: h / scale, l: l / scale, c: c / scale, v: vol != null ? vol : undefined });
   }
   out.sort((x, y) => x.t - y.t);
   return count ? out.slice(-count) : out;
@@ -353,7 +354,7 @@ function makeV1(adapter) {
     restorePositions(list) { for (const p of (list || [])) { if (p && p.id != null && !tracked.has(p.id)) tracked.set(p.id, { ...p, net: null, req: null, stale: true }); } },
     forgetPosition(id) { tracked.delete(id); },
     // Открыть экран cTrader по внутренней ссылке (работает в cTrader Mobile).
-    openInternal(url) { return call(S1.openInternalUrl, { url }).then((r) => { api.raw.dump.openUrl = url + ' ok'; return r; }).catch((e) => { api.raw.dump.openUrl = url + ' ошибка: ' + String(e && e.message || e).slice(0, 120); }); },
+    openInternal(url) { return call(S1.openInternalUrl, { url }).then((r) => { api.raw.dump.openUrl = url + ' ok ' + shape(r).slice(0, 120); return { ok: true }; }).catch((e) => { const m = String(e && e.message || e).slice(0, 160); api.raw.dump.openUrl = url + ' ошибка: ' + m; return { ok: false, err: m }; }); },
     // Ручное добавление: cTrader не отдаёт открытия, а позиция из прошлого сеанса могла потеряться.
     addManual(p) { tracked.set(p.id, { id: p.id, symbolId: p.symbolId, symbolName: p.symbolName, side: p.side, volume: p.volume, lots: p.lots, entry: null, sl: null, tp: null, trailing: false, net: null, req: null, stale: true, manual: true }); },
     // Сверка с историей сделок: закрытые убираем, открытые (в том числе не через панель) добавляем.

@@ -24,7 +24,13 @@ try {
   await f.locator('#manAdd').click(); await page.waitForTimeout(800);
   const t = await f.locator('#posList').innerText();
   assert.match(t, /EURUSD/); assert.match(t, /0\.05/); console.log('  ✓ позиция добавлена вручную: EURUSD 0.05');
+  await f.locator('#posList .pos .h').first().click(); await page.waitForTimeout(1500);
+  assert.match(await f.locator('#toast').innerText(), /cTrader/); console.log('  ✓ нажатие на позицию даёт ответ про открытие в cTrader');
+  const urls = await page.evaluate(() => window.__log.filter((x) => x.type === 'openurl').map((x) => x.data.url)); assert.deepEqual(urls, ['/positions/61124700/details']); console.log('  ✓ в cTrader ушла ссылка', urls[0]);
   await f.locator('#tabs button').nth(1).click(); await page.waitForTimeout(500);
   assert.ok(await f.locator('#scQuick').isVisible()); assert.ok(await f.locator('#scPosList button[data-sc="close"]').count() >= 1); assert.ok(await f.locator('#scCloseAll').isVisible()); console.log('  ✓ на «Скальпе» есть «Закрыть» и «Закрыть всё»');
+  await page.waitForTimeout(2500);
+  assert.ok(await f.locator('#scActCard').isVisible()); assert.ok((await f.locator('#scActBody .actbars i').count()) >= 10, 'столбики активности');
+  assert.match(await f.locator('#scActInfo').innerText(), /Обычно|Тихо|Оживлённо|Очень активно/); console.log('  ✓ активность рынка: столбики и оценка');
   assert.equal(errors.length, 0, errors.join('|')); console.log('  ✓ ошибок нет');
 } finally { await browser.close(); server.kill(); }

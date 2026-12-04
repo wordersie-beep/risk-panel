@@ -41,3 +41,14 @@ const fp = D.foot({ ticks, now, winMs: 10000, step, center: 11002, rows: 5, cols
 assert.equal(fp.cells.flat(2 === 2 ? 1 : 1).reduce((a, c) => a + c.up, 0), 2); assert.equal(fp.cells.flat().reduce((a, c) => a + c.dn, 0), 0);
 const p2 = D.pressure(D.fromQuotes({ ticks, now, winMs: 10000, step })); assert.equal(p2.pct, 100);
 console.log('dom: все проверки пройдены');
+
+// Активность рынка по тиковому объёму M1.
+{
+  const calm = Array(20).fill(100).concat([100, 100, 100, 40]);
+  let a = D.activity({ vols: calm, n10: 10, n60: 60 }); assert.equal(a.level, 'normal'); assert.equal(Math.round(a.ratio * 10), 10); assert.equal(Math.round(a.speed * 10), 10);
+  a = D.activity({ vols: Array(20).fill(100).concat([30, 30, 30, 50]), n10: 2, n60: 60 }); assert.equal(a.level, 'quiet'); assert.ok(a.speed < 0.5);
+  a = D.activity({ vols: Array(20).fill(100).concat([150, 160, 170, 10]), n10: 20, n60: 60 }); assert.equal(a.level, 'busy');
+  a = D.activity({ vols: Array(20).fill(100).concat([300, 300, 300, 10]), n10: 0, n60: 0 }); assert.equal(a.level, 'hot'); assert.equal(a.speed, null);
+  assert.equal(D.activity({ vols: [1, 2, 3] }), null); assert.equal(D.activity({ vols: undefined }), null);
+  assert.equal(D.activity({ vols: Array(10).fill(0), n10: 0, n60: 0 }).level, null);
+}

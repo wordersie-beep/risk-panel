@@ -109,3 +109,18 @@ export function pressure(m, n = 10) {
   else { for (const v of m.up.values()) buy += v; for (const v of m.dn.values()) sell += v; }
   const tot = buy + sell; return { buy, sell, pct: tot > 0 ? Math.round(buy / tot * 100) : null };
 }
+
+// Активность рынка по тиковому объёму свечей M1 (сколько котировок пришло за минуту; это не лоты) и по скорости тиков.
+export function activity({ vols, n10 = 0, n60 = 0 }) {
+  const v = (vols || []).filter((x) => Number.isFinite(x) && x >= 0);
+  if (v.length < 6) return null;
+  const done = v.slice(0, -1);                                   // последняя свеча ещё формируется
+  const base = done.slice(-21, -3); const recent = done.slice(-3);
+  const med = (a) => { const b = a.slice().sort((x, y) => x - y); const n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : 0; };
+  const m = med(base); const r = recent.reduce((a, x) => a + x, 0) / recent.length;
+  const ratio = m > 0 ? r / m : null;
+  const level = ratio == null ? null : ratio < 0.6 ? 'quiet' : ratio < 1.3 ? 'normal' : ratio < 2 ? 'busy' : 'hot';
+  const rate10 = n10 / 10, rate60 = n60 / 60;
+  const speed = rate60 > 0 ? rate10 / rate60 : null;
+  return { level, ratio, med: m, recent: r, cur: v[v.length - 1], bars: v.slice(-30), speed, rate10 };
+}
