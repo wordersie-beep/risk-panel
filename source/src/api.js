@@ -54,6 +54,12 @@ function skeleton(x, key = '', depth = 0) {
   return o;
 }
 function prev0(map, id) { return map.has(id); }
+// Сделка закрывающая, только если в closePositionDetail есть настоящие данные. Пустой объект с нулями (так присылает часть хостов)
+// у входящей сделки раньше считался закрытием: позиция «закрывалась» в тот же миг и не появлялась в списке.
+function isClosing(d) {
+  const c = d && d.closePositionDetail; if (!c || typeof c !== 'object') return false;
+  return (num(c.closedVolume) || 0) > 0 || (num(c.entryPrice) || 0) > 0 || (num(c.profit) || 0) !== 0 || (num(c.balance) || 0) !== 0 || (num(c.commission) || 0) !== 0 || (num(c.swap) || 0) !== 0;
+}
 // Свечи в любом из видов: абсолютные open/high/low/close или low + дельты (как в протоколе cTrader).
 function parseBars(root, scale, count) {
   const arr = findArr(root, (e) => e.low !== undefined || e.close !== undefined || e.deltaClose !== undefined) || [];
@@ -343,16 +349,33 @@ function makeV1(adapter) {
     restorePositions(list) { for (const p of (list || [])) { if (p && p.id != null && !tracked.has(p.id)) tracked.set(p.id, { ...p, net: null, req: null, stale: true }); } },
     forgetPosition(id) { tracked.delete(id); },
     // Сверка с историей сделок: закрытые убираем, открытые (в том числе не через панель) добавляем.
+    // История сделок целиком: если cTrader ответил «есть ещё» (hasMore), окно делится пополам и запрашивается заново.
+    async fetchDeals(from, to, depth = 0, info = { calls: 0, more: 0 }) {
+      const r = await call(S1.getDealList, { fromTimestamp: from, toTimestamp: to }); info.calls++;
+      const arr = findArr(r, (e) => e.dealId !== undefined || e.positionId !== undefined || e.executionTimestamp !== undefined) || [];
+      const hm = findObj(r, (o) => o.hasMore !== undefined); const more = !!hm && (hm.hasMore === true || hm.hasMore === 'true' || hm.hasMore === 1);
+      if (more) {
+        info.more++;
+        if (depth < 6 && to - from > 3600000) {
+          const mid = Math.floor((from + to) / 2);
+          const a = await api.fetchDeals(from, mid, depth + 1, info); const b = await api.fetchDeals(mid, to, depth + 1, info);
+          const seen = new Set(); const out = [];
+          for (const d of a.concat(b)) { const k = d.dealId != null ? String(d.dealId) : JSON.stringify(d).slice(0, 80); if (!seen.has(k)) { seen.add(k); out.push(d); } }
+          return out;
+        }
+      }
+      return arr;
+    },
     async syncPositions(fromMs) {
-      const r = await call(S1.getDealList, { fromTimestamp: fromMs, toTimestamp: Date.now() + 60000 });
-      const arr = findArr(r, (e) => e.dealId !== undefined || e.positionId !== undefined) || [];
-      if (!api.raw.dump.dealOne && arr.length) api.raw.dump.dealOne = shape(arr[arr.length - 1]).slice(0, 500);
+      const info = { calls: 0, more: 0 };
+      const arr = await api.fetchDeals(fromMs, Date.now() + 60000, 0, info);
+      if (arr.length) { const nw = arr.slice().sort((a, b) => (num(b.executionTimestamp) || 0) - (num(a.executionTimestamp) || 0))[0]; api.raw.dump.dealOne = shape(nw).slice(0, 500); }
       const by = new Map();
       const filled = (d) => { const st = d.dealStatus; return st === undefined || st === 2 || st === 3 || /^(2|3)$/.test(String(st)) || /FILLED/i.test(String(st)); };
       for (const d of arr.slice().sort((a, b) => (num(a.executionTimestamp) || 0) - (num(b.executionTimestamp) || 0))) {
         const pid = num(d.positionId); if (pid == null || !filled(d)) continue;
         const g = by.get(pid) || { opened: 0, closed: 0, pv: 0, sid: num(d.symbolId), side: null, label: '', ts: 0 }; by.set(pid, g);
-        const fv = num(d.filledVolume) > 0 ? num(d.filledVolume) : (num(d.volume) || 0); const c = d.closePositionDetail;
+        const fv = num(d.filledVolume) > 0 ? num(d.filledVolume) : (num(d.volume) || 0); const c = isClosing(d) ? d.closePositionDetail : null;
         if (c) g.closed += num(c.closedVolume) > 0 ? num(c.closedVolume) : fv;
         else { g.opened += fv; const px = num(d.executionPrice); if (px > 0) g.pv += px * fv; const sd = d.tradeSide; g.side = sd === 1 || sd === '1' || /BUY/i.test(String(sd)) ? 'buy' : 'sell'; g.label = String(d.label || g.label || ''); g.ts = num(d.executionTimestamp) || g.ts; }
       }
@@ -371,6 +394,8 @@ function makeV1(adapter) {
         }
       }
       api.raw.dump.sync = 'deals ' + arr.length + ', positions ' + by.size + ', +' + added + ' −' + removed;
+      api.raw.dump.syncInfo = new Date().toISOString().slice(11, 19) + ' запросов ' + info.calls + ', «есть ещё» ' + info.more + '; в списке ' + tracked.size + '; ' +
+        Array.from(by).slice(-6).map(([pid, g]) => pid + ':вход ' + g.opened + '/закр ' + g.closed + (tracked.has(pid) ? '/в списке' : '')).join(' ');
       return { added, removed };
     },
     async pending() { return Array.from(pendTracked.values()); },
@@ -403,13 +428,12 @@ function makeV1(adapter) {
       return out;
     },
     async deals(fromMs, toMs) {
-      const r = await call(S1.getDealList, { fromTimestamp: fromMs, toTimestamp: toMs });
-      if (!api.raw.dump.deals) api.raw.dump.deals = shape(r).slice(0, 500);
-      const arr = findArr(r, (e) => e.dealId !== undefined || e.closePositionDetail !== undefined || e.executionTimestamp !== undefined) || [];
+      const arr = await api.fetchDeals(fromMs, toMs);
+      if (!api.raw.dump.deals) api.raw.dump.deals = 'сделок ' + arr.length + (arr.length ? ' ' + shape(arr[0]).slice(0, 420) : '');
       const out = [];
       for (const d of arr) {
+        if (!isClosing(d)) continue;
         const c = d.closePositionDetail;
-        if (!c) continue;
         const md = num(c.moneyDigits) != null ? num(c.moneyDigits) : moneyDigits;
         out.push({ net: ((num(c.profit) || 0) + (num(c.swap) || 0) + (num(c.commission) || 0)) / Math.pow(10, md), time: num(d.executionTimestamp), symbolName: names.get(num(d.symbolId)) || '' });
       }

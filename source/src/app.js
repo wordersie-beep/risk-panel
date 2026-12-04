@@ -6,7 +6,7 @@ import { symbolInfo, searchSymbols, CATS } from './symsearch.js';
 import { HELP, helpHtml, helpToc } from './help.js';
 import { createChart } from './chart.js';
 
-const VERSION = '0.13.0';
+const VERSION = '0.13.1';
 const $ = (id) => document.getElementById(id);
 
 const T = {
@@ -1451,7 +1451,7 @@ start(forced === '1' || forced === '2' || forced === 'sim' ? forced : undefined)
 try {
   if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname)) {
     fetch('version.json?ts=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((v) => {
-      if (!v || !v.version || v.version === VERSION) return;
+      if (!v || !/^[0-9]{1,3}(\.[0-9]{1,3}){1,3}$/.test(String(v.version)) || v.version === VERSION) return;
       const q = params();
       if (q.get('_v') === v.version) return;
       q.set('_v', v.version);

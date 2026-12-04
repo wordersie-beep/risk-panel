@@ -46,7 +46,8 @@ const emit = (p, status) => {
 const BAL = Number(q.get('bal') || 100000); const LOGIN = q.get('nologin') === '1' ? {} : { traderId: 5, login: Number(q.get('login') || 4279594) };
 reg(S.getAccountInformationHandler, 'account', () => out({ trader: { ...LOGIN, groupId: 1, balance: BAL, moneyDigits: 2, depositAssetId: 1, leverageInCents: 3000, ...(q.get('nolive') === '1' ? {} : { isLive: false }), email: 'secret@example.com', name: 'Secret Name', passwordHash: 'hash' } }));
 reg(S.getAccountGroupInformationHandler, 'group', () => out({ group: { groupId: 1 }, depositCurrency: 'EUR' }));
-const extraList = q.get('many') === '1' ? [['GBPUSD', 'British Pound vs US Dollar'], ['NAS100', 'US Tech 100 Index'], ['GER40', 'Germany 40'], ['BTCUSD', 'Bitcoin'], ['SpotCrude', 'WTI Crude Oil'], ['AAPL.US', 'Apple Inc']] : [];
+const EVIL = [['<img src=x onerror="window.__pwned=1">EVILONE', '<svg onload="window.__pwned=2"></svg>desc'], ['EVILTWO"><script>window.__pwned=3</script>', '</div><iframe src="javascript:window.__pwned=4"></iframe>']];
+const extraList = q.get('evil') === '1' ? EVIL : q.get('many') === '1' ? [['GBPUSD', 'British Pound vs US Dollar'], ['NAS100', 'US Tech 100 Index'], ['GER40', 'Germany 40'], ['BTCUSD', 'Bitcoin'], ['SpotCrude', 'WTI Crude Oil'], ['AAPL.US', 'Apple Inc']] : [];
 reg(S.getLightSymbolListHandler, 'symbols', () => out({ symbol: syms.map((s, i) => ({ id: s.symbolId, symbolCategoryId: 1, sortingNumber: i, name: s.name, description: s.name === 'XAUUSD' ? 'Gold vs US Dollar' : undefined, enabled: true, baseAssetId: s.baseAssetId, quoteAssetId: s.quoteAssetId })).concat(extraList.map(([name, description], i) => ({ id: 900 + i, symbolCategoryId: 2, sortingNumber: 50 + i, name, description, enabled: true, baseAssetId: 90 + i, quoteAssetId: 2 }))) }));
 reg(S.getSymbolHandler, 'symbol', (d) => out({ symbol: (d.symbolId || []).map((id) => { const { price, name, ...rest } = by.get(Number(id)); return rest; }) }));
 const timers = [];
@@ -82,7 +83,7 @@ reg(S.createNewOrderHandler, 'order', (d) => {
   const p = { id: nextId++, symbolId: s.symbolId, side: Number(d.tradeSide), volume: Number(d.volume), entry,
     sl: d.relativeStopLoss ? entry - dir * d.relativeStopLoss / 100000 : undefined, tp: d.relativeTakeProfit ? entry + dir * d.relativeTakeProfit / 100000 : undefined, trailing: !!d.trailingStopLoss };
   positions.set(p.id, p); setTimeout(() => emit(p, 1), 150);
-  deals.push({ dealId: nextId++, positionId: p.id, symbolId: p.symbolId, filledVolume: p.volume, volume: p.volume, tradeSide: p.side === 1 ? 'BUY' : 'SELL', dealStatus: 'FILLED', executionPrice: entry, executionTimestamp: Date.now(), label: d.label || '' }); saveMock();
+  deals.push({ dealId: nextId++, positionId: p.id, symbolId: p.symbolId, filledVolume: p.volume, volume: p.volume, tradeSide: p.side === 1 ? 'BUY' : 'SELL', dealStatus: 'FILLED', executionPrice: entry, executionTimestamp: Date.now() - (q.get('more') === '1' ? deals.length * 3 * 3600000 : 0), label: d.label || '', ...(q.get('zeroclose') === '1' ? { closePositionDetail: { entryPrice: 0, profit: 0, swap: 0, commission: 0, balance: 0 } } : {}) }); saveMock();
   if (real) return of(posReal(p, 'ORDER_ACCEPTED', 'POSITION_STATUS_CREATED', false));
   return out({ executionType: 2 });
 });
@@ -116,5 +117,5 @@ const barsFor = (period) => {
 };
 reg(S.getTrendbarListHandler, 'bars', (d) => out({ trendbar: barsFor(d.period), hasMore: false }));
 let dealCalls = 0;
-reg(S.getDealListHandler, 'deals', () => { dealCalls++; if (q.get('flaky') === '1' && dealCalls % 2 === 1) return of({ payloadType: 'PROTO_ERROR_RES', errorCode: 'CH_CLIENT_NOT_AUTHENTICATED', description: 'Client not authorized' }); return out({ deal: deals, hasMore: false }); });
+reg(S.getDealListHandler, 'deals', (d) => { dealCalls++; if (q.get('flaky') === '1' && dealCalls % 2 === 1) return of({ payloadType: 'PROTO_ERROR_RES', errorCode: 'CH_CLIENT_NOT_AUTHENTICATED', description: 'Client not authorized' }); if (q.get('more') === '1') { const f = deals.filter((x) => x.executionTimestamp >= d.fromTimestamp && x.executionTimestamp <= d.toTimestamp).sort((a, b) => a.executionTimestamp - b.executionTimestamp); return out({ deal: f.slice(0, 1), hasMore: f.length > 1 }); } return out({ deal: deals, hasMore: false }); });
 window.__ready = true;

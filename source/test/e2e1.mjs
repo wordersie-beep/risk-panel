@@ -146,6 +146,46 @@ try {
     assert.deepEqual(errors, []); ok('ошибок в консоли нет');
     await ctx.close();
   }
+  for (const [title, qs, n] of [['позиция не исчезает, если у входящей сделки пустой closePositionDetail', 'zeroclose=1', 1], ['позиции находятся, если cTrader отдаёт историю порциями (hasMore)', 'more=1', 2]]) {
+    console.log('v1, ' + title);
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+    const page = await ctx.newPage(); const errors = []; page.on('pageerror', (x) => errors.push(String(x)));
+    await page.goto(`http://localhost:${PORT}/host1.html?inner=${encodeURIComponent('proto=1&lang=ru')}&persist=1&${qs}`);
+    const f = page.frameLocator('#f');
+    await f.locator('#app').waitFor({ state: 'visible', timeout: 25000 });
+    await f.locator('#favs button', { hasText: 'EURUSD' }).click(); await page.waitForTimeout(1500);
+    for (let i = 0; i < n; i++) { await f.locator('#buyBtn').click(); await f.locator('#buyBtn').click(); await page.waitForTimeout(1600); }
+    // Панель «забывает» свои позиции (хранилище WebView очищено): единственный источник — история сделок.
+    await page.evaluate(() => { const w = document.getElementById('f').contentWindow; Object.keys(w.localStorage).filter((k) => k.startsWith('rp.pos.')).forEach((k) => w.localStorage.removeItem(k)); });
+    await page.reload(); await f.locator('#app').waitFor({ state: 'visible', timeout: 25000 });
+    await f.locator('#tabs button[data-tab="pos"]').click(); await page.waitForTimeout(4500);
+    if ((await f.locator('#posList .pos').count()) !== n) { await f.locator('#tabs button[data-tab="set"]').click(); const dg = await txt(f, '#diag'); console.log('DIAG', (dg.match(/"(sync|syncInfo|dealOne|deals)": [^\n]*/g) || []).join(' | ').slice(0, 900), (dg.match(/lastError[^\n]*/) || [''])[0]); }
+    assert.equal(await f.locator('#posList .pos').count(), n); ok('после потери памяти панели видно позиций: ' + n);
+    assert.doesNotMatch(await txt(f, '#posList'), /Позиций нет/);
+    await f.locator('#tabs button[data-tab="set"]').click();
+    assert.match(await txt(f, '#diag'), /syncInfo/); ok('в диагностике есть строка сверки (syncInfo)');
+    assert.deepEqual(errors, []); ok('ошибок в консоли нет');
+    await ctx.close();
+  }
+  {
+    console.log('v1, защита: вредоносный HTML в названиях инструментов и политика страницы');
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+    const page = await ctx.newPage(); const errors = []; page.on('pageerror', (x) => errors.push(String(x))); page.on('console', (m) => { if (m.type() === 'error' || /Content Security Policy/i.test(m.text())) errors.push(m.text()); });
+    await page.goto(`http://localhost:${PORT}/host1.html?inner=${encodeURIComponent('proto=1&lang=ru')}&evil=1`);
+    const f = page.frameLocator('#f');
+    await f.locator('#app').waitFor({ state: 'visible', timeout: 25000 });
+    await f.locator('#favs button', { hasText: 'EURUSD' }).click(); await page.waitForTimeout(1200);
+    await f.locator('#favs button[data-add="1"]').click(); await page.waitForTimeout(500);
+    await f.locator('#symSearch').fill('evil'); await page.waitForTimeout(700);
+    assert.ok((await txt(f, '#symList')).includes('EVILONE'), 'вредоносные имена видны как обычный текст');
+    for (const tab of ['entry', 'scalp', 'pos', 'day', 'scan', 'set']) { try { await f.locator('#pick #pickClose').click({ timeout: 500 }); } catch (e) { /* уже закрыт */ } await f.locator('#tabs button[data-tab="' + tab + '"]').click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(300); }
+    const pwned = await page.evaluate(() => { const w = document.getElementById('f').contentWindow; return [w.__pwned, window.__pwned, w.document.querySelectorAll('img[src="x"], script:not([src]):not(:first-of-type), iframe').length]; });
+    assert.deepEqual(pwned, [undefined, undefined, 0]); ok('вставленный код не выполнился и не попал в страницу');
+    const meta = await page.evaluate(() => document.getElementById('f').contentWindow.document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '');
+    assert.match(meta, /script-src 'sha256-/); assert.doesNotMatch(meta, /unsafe-eval|script-src[^;]*unsafe-inline/); assert.match(meta, /connect-src 'self'/); ok('политика страницы: только свой скрипт по хэшу, без eval, сеть только свой адрес');
+    assert.deepEqual(errors, []); ok('нарушений политики и ошибок в консоли нет');
+    await ctx.close();
+  }
   {
     console.log('v1, cTrader не сообщает тип счёта');
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
