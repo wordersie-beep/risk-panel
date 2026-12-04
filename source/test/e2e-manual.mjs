@@ -17,6 +17,15 @@ try {
   await f.locator('#app').waitFor({ state: 'visible', timeout: 25000 });
   await f.locator('#favs button', { hasText: 'EURUSD' }).click(); await page.waitForTimeout(1200);
   await f.locator('#tabs button[data-tab="pos"], #tabs [data-t="tabPos"]').first().click().catch(() => {});
+  const setLots = (v) => f.locator('#lotsMan').evaluate((e, val) => { e.value = val; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+  const auto = await f.locator('#sumLots').innerText();
+  await setLots('0.03'); await page.waitForTimeout(400);
+  assert.equal(await f.locator('#sumLots').innerText(), '0.03'); assert.match(await f.locator('#sumNote').innerText(), /вручную/);
+  console.log('  ✓ ручные лоты 0.03 вместо расчётных', auto, '; риск', await f.locator('#sumRisk').innerText());
+  await setLots(''); await page.waitForTimeout(400); assert.equal(await f.locator('#sumLots').innerText(), auto); console.log('  ✓ очистка возвращает расчёт');
+  await setLots('0.04'); await f.locator('#favs button:not(.on)').first().evaluate((e) => e.click()); await page.waitForTimeout(800);
+  assert.equal(await f.locator('#lotsMan').inputValue(), ''); console.log('  ✓ при смене инструмента ручные лоты сбрасываются');
+  await f.locator('#favs button', { hasText: 'EURUSD' }).first().evaluate((e) => e.click()); await page.waitForTimeout(800);
   await f.locator('#tabs button').nth(2).click(); await page.waitForTimeout(500);
   assert.match(await f.locator('#posList').innerText(), /Позиций нет/); console.log('  ✓ сначала позиций нет');
   await f.locator('#manCard summary').click();
