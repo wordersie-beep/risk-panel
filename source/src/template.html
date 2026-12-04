@@ -87,7 +87,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--mut);outline-of
 .tog input:checked::after{transform:translateX(20px)}
 .pos{border-top:1px solid var(--line);padding:12px 0}
 .pos:first-child{border-top:0;padding-top:2px}
-.pos .h{display:flex;align-items:center;gap:8px}
+.pos .h{cursor:pointer;display:flex;align-items:center;gap:8px}
 .pos .h b{font-size:17px}
 .side{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;color:#fff}
 .side.buy{background:var(--buy)}.side.sell{background:var(--sell)}
@@ -410,6 +410,11 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div class="card"><div class="lbl"><b data-t="positions"></b><span id="posTotal"></span></div><div id="posList"></div>
       <button class="sm red wide" id="closeAll" style="display:none"></button></div>
     <div class="card" id="pendCard" style="display:none"><div class="lbl"><b data-t="pending"></b></div><div id="pendList"></div></div>
+    <details class="card" id="manCard"><summary><b data-t="manTitle"></b></summary>
+      <div class="hint" data-t="manHint" style="margin:8px 0"></div>
+      <div class="row"><input id="manId" inputmode="numeric" autocomplete="off" placeholder="ID"><select id="manSide"><option value="sell" data-t="manSell"></option><option value="buy" data-t="manBuy"></option></select><input id="manLots" inputmode="decimal" autocomplete="off" placeholder="0.05"></div>
+      <div class="hint" id="manSym" style="margin:6px 0"></div>
+      <button class="sm wide" id="manAdd" data-t="manAdd"></button></details>
     <div class="hint" id="posHint"></div>
   </section>
 

@@ -237,6 +237,7 @@ function makeV1(adapter) {
   const names = new Map();
   let moneyDigits = 2;
   const listeners = new Set();
+  const quoteRefs = new Map();
   const pendingReqs = [];
   const symInfo = new Map();
   let seen = 0;
@@ -312,13 +313,16 @@ function makeV1(adapter) {
         if (ids.includes(id)) cb({ symbolId: id, bid: num(q.bid), ask: num(q.ask), depth: Array.isArray(q.depth) && q.depth.length ? q.depth : undefined });
       };
       listeners.add(h);
+      for (const id of ids) quoteRefs.set(id, (quoteRefs.get(id) || 0) + 1);   // одну цену могут слушать выбранный инструмент и позиции
       const req = S1.subscribeQuotes(adapter, { symbolId: ids }).pipe(take(1)).subscribe({
         next: (r) => { try { api.raw.dump.subscribe = shape(canon(r)); h(canon(r)); } catch (e) { /* не критично */ } },
         error: (e) => { api.raw.dump.subscribe = 'error: ' + (e && e.message); },
       });
       return () => {
         listeners.delete(h); req.unsubscribe();
-        try { S1.unsubscribeQuotes(adapter, { symbolId: ids }).pipe(take(1)).subscribe({ error: () => {} }); } catch (e) { /* не критично */ }
+        const last = ids.filter((id) => { const n = (quoteRefs.get(id) || 1) - 1; if (n > 0) { quoteRefs.set(id, n); return false; } quoteRefs.delete(id); return true; });
+        if (!last.length) return;
+        try { S1.unsubscribeQuotes(adapter, { symbolId: last }).pipe(take(1)).subscribe({ error: () => {} }); } catch (e) { /* не критично */ }
       };
     },
     async order(o) {
@@ -348,6 +352,10 @@ function makeV1(adapter) {
     // Позиции с прошлого сеанса: панель помнит свои сделки, но что с ними стало, знает только cTrader.
     restorePositions(list) { for (const p of (list || [])) { if (p && p.id != null && !tracked.has(p.id)) tracked.set(p.id, { ...p, net: null, req: null, stale: true }); } },
     forgetPosition(id) { tracked.delete(id); },
+    // Открыть экран cTrader по внутренней ссылке (работает в cTrader Mobile).
+    openInternal(url) { return call(S1.openInternalUrl, { url }).then((r) => { api.raw.dump.openUrl = url + ' ok'; return r; }).catch((e) => { api.raw.dump.openUrl = url + ' ошибка: ' + String(e && e.message || e).slice(0, 120); }); },
+    // Ручное добавление: cTrader не отдаёт открытия, а позиция из прошлого сеанса могла потеряться.
+    addManual(p) { tracked.set(p.id, { id: p.id, symbolId: p.symbolId, symbolName: p.symbolName, side: p.side, volume: p.volume, lots: p.lots, entry: null, sl: null, tp: null, trailing: false, net: null, req: null, stale: true, manual: true }); },
     // Сверка с историей сделок: закрытые убираем, открытые (в том числе не через панель) добавляем.
     // История сделок целиком: если cTrader ответил «есть ещё» (hasMore), окно делится пополам и запрашивается заново.
     async fetchDeals(from, to, depth = 0, info = { calls: 0, more: 0 }) {

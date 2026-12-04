@@ -6,7 +6,7 @@ import { symbolInfo, searchSymbols, CATS } from './symsearch.js';
 import { HELP, helpHtml, helpToc } from './help.js';
 import { createChart } from './chart.js';
 
-const VERSION = '0.13.2';
+const VERSION = '0.13.3';
 const $ = (id) => document.getElementById(id);
 
 const T = {
@@ -45,7 +45,7 @@ const T = {
     volume: 'Объём, лот', riskMoney: 'Риск', target: 'Цель',
     market: 'Рынок', limit: 'Лимит', stopOrd: 'Стоп-ордер', entryPh: 'Цена входа',
     buy: 'КУПИТЬ', sell: 'ПРОДАТЬ', again: 'Нажми ещё раз',
-    positions: 'Открытые позиции', pending: 'Отложенные ордера', noPos: 'Позиций нет', closeAll: 'Закрыть все позиции',
+    positions: 'Открытые позиции', manTitle: 'Добавить позицию вручную', manHint: 'Если cTrader не показал позицию панели: выбери её инструмент на вкладке «Вход», введи ID (виден в cTrader в позиции), сторону и лоты.', manSell: 'Продажа', manBuy: 'Покупка', manAdd: 'Добавить', manSymNow: 'Инструмент: {s}', manSymNone: 'Сначала выбери инструмент на вкладке «Вход».', manBad: 'Проверь ID и лоты.', manDone: 'Позиция добавлена.', pending: 'Отложенные ордера', noPos: 'Позиций нет', closeAll: 'Закрыть все позиции',
     be: 'Безубыток', close: 'Закрыть', trailBtn: 'Трейл', edit: 'Стоп / цель', save: 'Сохранить', cancel: 'Отменить',
     dayResult: 'Результат дня', closed: 'Закрыто', floating: 'Плавающий', trades: 'Сделок', winLoss: 'Плюс / минус',
     dayLimit: 'Дневной лимит убытка', refresh: 'Обновить',
@@ -111,7 +111,7 @@ const T = {
     volume: 'Volume, lots', riskMoney: 'Risk', target: 'Target',
     market: 'Market', limit: 'Limit', stopOrd: 'Stop order', entryPh: 'Entry price',
     buy: 'BUY', sell: 'SELL', again: 'Tap again',
-    positions: 'Open positions', pending: 'Pending orders', noPos: 'No positions', closeAll: 'Close all positions',
+    positions: 'Open positions', manTitle: 'Add a position manually', manHint: 'If cTrader did not show a position to the panel: pick its instrument on the Entry tab, enter the ID (shown in cTrader), side and lots.', manSell: 'Sell', manBuy: 'Buy', manAdd: 'Add', manSymNow: 'Instrument: {s}', manSymNone: 'Pick an instrument on the Entry tab first.', manBad: 'Check the ID and lots.', manDone: 'Position added.', pending: 'Pending orders', noPos: 'No positions', closeAll: 'Close all positions',
     be: 'Break-even', close: 'Close', trailBtn: 'Trail', edit: 'Stop / target', save: 'Save', cancel: 'Cancel',
     dayResult: 'Day result', closed: 'Closed', floating: 'Floating', trades: 'Trades', winLoss: 'Wins / losses',
     dayLimit: 'Daily loss limit', refresh: 'Refresh',
@@ -152,7 +152,7 @@ const DEF = {
 
 const st = {
   api: null, s: loadSettings(), account: null, symbols: [], sym: null, symCache: new Map(), quotes: new Map(),
-  convPath: null, depAsset: null, unitsPerVol: 1, calib: {}, positions: [], pending: [], day: null, tab: 'entry',
+  convPath: null, posConv: new Map(), posKey: '', posUnsub: null, depAsset: null, unitsPerVol: 1, calib: {}, positions: [], pending: [], day: null, tab: 'entry',
   sig: null, sigSeq: 0, minKey: '', pickCat: 'all', lad: null, scSlowAt: 0, scCool: 0, ticks: [], depth: null, scWin: 60, chart: null, cb: { key: '', bars: [] }, bt: null, lastSig: null, alerts: 0, scan: { rows: [], running: false, done: 0, total: 0, at: 0, seq: 0 }, armed: null, armTimer: null, unsub: null, res: null, lastError: '', editId: null, busy: false, dirty: false,
 };
 
@@ -951,14 +951,48 @@ async function refreshPositions() {
     if (st.api.restorePositions && acctKey() !== 'unknown') { try { localStorage.setItem('rp.pos.' + acctKey(), JSON.stringify(st.positions.map((p) => ({ id: p.id, symbolId: p.symbolId, symbolName: p.symbolName, side: p.side, volume: p.volume, lots: p.lots, entry: p.entry, sl: p.sl, tp: p.tp, trailing: p.trailing, panel: p.panel !== false && !p.fromDeals })))); } catch (e) { /* хранилище недоступно */ } }
   } catch (e) { st.lastError = 'positions: ' + String(e && e.message || e); }
   renderPositions();
+  ensurePosQuotes();
+}
+
+// Прибыль по всем позициям (не только по выбранному инструменту): своя подписка на цены и свой путь пересчёта в валюту счёта.
+function posConvFor(p) {
+  if (st.sym && st.sym.id === p.symbolId) return st.convPath;
+  return st.posConv.has(p.symbolId) ? st.posConv.get(p.symbolId) : null;
+}
+async function ensurePosQuotes() {
+  if (!st.api || !st.api.subscribe || st.depAsset == null) return;
+  const ids = new Set();
+  for (const p of st.positions) {
+    ids.add(p.symbolId);
+    if (!st.symCache.has(p.symbolId)) {
+      try {
+        const d = await st.api.symbol(p.symbolId); const light = st.symbols.find((x) => x.id === p.symbolId);
+        if (d.quoteAssetId == null && light) d.quoteAssetId = light.quoteAssetId;
+        if (d.baseAssetId == null && light) d.baseAssetId = light.baseAssetId;
+        st.symCache.set(p.symbolId, d);
+      } catch (e) { continue; }
+    }
+    const d = st.symCache.get(p.symbolId);
+    if (!st.posConv.has(p.symbolId) && d) st.posConv.set(p.symbolId, C.findConvPath(st.symbols, d.quoteAssetId, st.depAsset));
+    for (const h of (st.posConv.get(p.symbolId) || [])) ids.add(h.symbolId);
+  }
+  const key = Array.from(ids).sort((a, b) => a - b).join(',');
+  if (key === st.posKey) return;
+  st.posKey = key;
+  if (st.posUnsub) { try { st.posUnsub(); } catch (e) { /* подписки уже нет */ } st.posUnsub = null; }
+  if (ids.size) st.posUnsub = st.api.subscribe(Array.from(ids), onQuote);
+  renderPositions();
 }
 
 function posNet(p) {
   if (p.net != null) return p.net;
   const sym = st.symCache.get(p.symbolId);
   const q = st.quotes.get(p.symbolId);
-  if (!sym || !q || p.entry == null || !st.sym || st.sym.id !== p.symbolId) return null;
-  const cv = conv();
+  if (!sym || !q || p.entry == null) return null;
+  const path = posConvFor(p);
+  if (path == null) return null;
+  let cv = 1;
+  if (path.length) { const mids = new Map(); for (const h of path) mids.set(h.symbolId, mid(h.symbolId)); cv = C.convRate(path, mids); }
   if (cv == null) return null;
   const px = p.side === 'buy' ? q.bid : q.ask;
   if (!(px > 0)) return null;
@@ -1264,6 +1298,14 @@ function bindOnce() {
     if (st.tab === 'set') renderDiag();
   });
   $('symBtn').addEventListener('click', () => openPick());
+  $('manCard').addEventListener('toggle', () => { $('manSym').textContent = st.sym ? t('manSymNow', { s: st.sym.name }) : t('manSymNone'); });
+  $('manAdd').addEventListener('click', async () => {
+    const id = Number(String($('manId').value).replace(/\D/g, '')); const lots = Number(String($('manLots').value).replace(',', '.'));
+    if (!st.sym || !st.api || !st.api.addManual) { toast(t('manSymNone')); return; }
+    if (!(id > 0) || !(lots > 0)) { toast(t('manBad')); return; }
+    st.api.addManual({ id, symbolId: st.sym.id, symbolName: st.sym.name, side: $('manSide').value, volume: Math.round(lots * (st.sym.lotSize || 0)), lots });
+    $('manId').value = ''; $('manLots').value = ''; toast(t('manDone')); refreshPositions();
+  });
   $('pickClose').addEventListener('click', closePick);
   $('symSearch').addEventListener('input', renderSymList);
   $('pickCats').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.pickCat = b.getAttribute('data-c'); $('symSearch').value = ''; renderSymList(); });
@@ -1348,7 +1390,12 @@ function bindOnce() {
   $('sellBtn').addEventListener('click', () => send('sell'));
   $('buyBtn').addEventListener('click', () => send('buy'));
   $('posList').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const b = e.target.closest('button[data-act]');
+    if (!b) {   // нажатие на саму позицию: открыть её в cTrader
+      const h = e.target.closest('.pos .h, .pos .meta'); const r = h && h.closest('.pos');
+      if (r && st.api && st.api.openInternal) { st.api.openInternal('/positions/' + encodeURIComponent(r.getAttribute('data-id')) + '/details'); }
+      return;
+    }
     const root = b.closest('.pos');
     posAction(root.getAttribute('data-id'), b.getAttribute('data-act'), root);
   });
