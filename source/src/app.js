@@ -6,7 +6,7 @@ import { symbolInfo, searchSymbols, CATS } from './symsearch.js';
 import { HELP, helpHtml, helpToc } from './help.js';
 import { createChart } from './chart.js';
 
-const VERSION = '0.13.1';
+const VERSION = '0.13.2';
 const $ = (id) => document.getElementById(id);
 
 const T = {

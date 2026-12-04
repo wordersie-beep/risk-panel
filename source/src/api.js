@@ -368,7 +368,15 @@ function makeV1(adapter) {
     },
     async syncPositions(fromMs) {
       const info = { calls: 0, more: 0 };
-      const arr = await api.fetchDeals(fromMs, Date.now() + 60000, 0, info);
+      // Длинное окно cTrader может обрезать: добавляем короткие окна (сутки, 3 часа, 30 минут) и склеиваем по dealId.
+      const nowMs = Date.now(); const wins = [fromMs, nowMs - 86400000, nowMs - 3 * 3600000, nowMs - 1800000].filter((w, i) => i === 0 || w > fromMs);
+      const seenD = new Set(); const arr = []; const winInfo = [];
+      for (const w of wins) {
+        let part = []; try { part = await api.fetchDeals(w, nowMs + 60000, 0, info); } catch (e) { if (w === fromMs) throw e; }
+        let nw = 0; for (const d of part) { const k = d.dealId != null ? String(d.dealId) : JSON.stringify(d).slice(0, 80); if (!seenD.has(k)) { seenD.add(k); arr.push(d); nw++; } }
+        winInfo.push(Math.round((nowMs - w) / 3600000 * 10) / 10 + 'ч:' + part.length + (nw ? '(+' + nw + ')' : ''));
+      }
+      api.raw.dump.windows = winInfo.join(' ') + '; без закрытия ' + arr.filter((d) => !isClosing(d)).length;
       if (arr.length) { const nw = arr.slice().sort((a, b) => (num(b.executionTimestamp) || 0) - (num(a.executionTimestamp) || 0))[0]; api.raw.dump.dealOne = shape(nw).slice(0, 500); }
       const by = new Map();
       const filled = (d) => { const st = d.dealStatus; return st === undefined || st === 2 || st === 3 || /^(2|3)$/.test(String(st)) || /FILLED/i.test(String(st)); };
